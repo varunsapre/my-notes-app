@@ -12,3 +12,7 @@ wheels/
 
 # Database files
 *.db
+
+# Data directory (keep folder, ignore contents)
+data/*
+!data/.gitkeep

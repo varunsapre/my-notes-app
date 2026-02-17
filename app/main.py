@@ -13,7 +13,7 @@ import uuid
 import argparse
 
 app = FastAPI()
-DB_NAME = "notes_canvas.db"
+DB_NAME = os.getenv("DB_NAME", "notes_canvas.db")
 
 # --- DETAILED ERROR LOGGING ---
 @app.exception_handler(RequestValidationError)
@@ -104,11 +104,15 @@ def delete_note(note_id: str):
 
 @app.get("/")
 def index():
-    file_path = os.path.join(os.path.dirname(__file__), "index.html")
+    file_path = os.path.join(os.path.dirname(__file__), "static", "index.html")
     return FileResponse(file_path)
 
-if __name__ == "__main__":
+def main():
+    """Entry point for the notes app."""
     parser = argparse.ArgumentParser(description="Run the FastAPI notes app.")
     parser.add_argument('--port', type=int, default=8000, help='Port number to run the server on (default: 8000)')
     args = parser.parse_args()
     uvicorn.run(app, host="0.0.0.0", port=args.port)
+
+if __name__ == "__main__":
+    main()

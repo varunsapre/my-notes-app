@@ -1,12 +1,37 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "my-notes-app"
-version = "1.0"
-description = "Add your description here"
+version = "1.0.0"
+description = "A local, safe, easy-to-use notes app with canvas interface"
 readme = "README.md"
-requires-python = ">=3.14"
+requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.129.0",
     "pydantic>=2.12.5",
     "pysqlite3>=0.6.0",
     "uvicorn>=0.41.0",
 ]
+
+[project.scripts]
+notes-app = "app.main:main"
+
+[tool.setuptools.packages.find]
+include = ["app*"]
+exclude = ["data*"]
+
+[tool.uv]
+package = true
+
+[dependency-groups]
+dev = [
+    "poethepoet>=0.31.1",
+]
+
+[tool.poe.tasks]
+clean = "git clean -fdx -e .venv -e .vscode -e data -e .python-version"
+clean-all = "git clean -fdx"
+serve = "python -m app.main"
+serve-dev = "uvicorn app.main:app --reload --host 0.0.0.0 --port 8000"

@@ -1,0 +1,19 @@
+services:
+  notes-app:
+    build: .
+    ports:
+      - "8000:8000"
+    volumes:
+      # Bind mount - users can specify their own database location
+      # Change ./data to any directory on your host machine
+      - ./data:/app/data
+    environment:
+      # Database will be stored in the mounted volume
+      - DB_NAME=/app/data/notes_canvas.db
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/notes')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 5s
