@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Notes</title>
+    
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23FFD93D'><path d='M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z'/><path d='M14 2v6h6' fill='%23e6b800'/></svg>">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Young+Serif&display=swap" rel="stylesheet">
+
+    <style>
+        /* --- THEME SYSTEM --- */
+        :root { 
+            --grid-size: 24px; --bg-color: #f8f1e7; --grid-dot: #cfc2b1; --text-main: #2c1810; --text-sub: rgba(44, 24, 16, 0.4);
+            --glass-bg: rgba(255, 255, 255, 0.4); --glass-border: rgba(44, 24, 16, 0.1);
+            --note-shadow-color: rgba(88, 54, 30, 0.12); --note-shadow: 8px 8px 0px var(--note-shadow-color); --lift-shadow: 20px 20px 0px var(--note-shadow-color);
+            --undo-bar: #2c1810;
+        }
+        body.dark {
+            --bg-color: #1e1e1e; --grid-dot: #333333; --text-main: #d4d4d4; --text-sub: #757575; --glass-bg: rgba(255, 255, 255, 0.05); --glass-border: rgba(255, 255, 255, 0.1);
+            --note-shadow-color: rgba(0, 0, 0, 0.4); --note-shadow: 10px 10px 0px var(--note-shadow-color); --lift-shadow: 25px 25px 0px var(--note-shadow-color);
+            --undo-bar: #ffffff;
+        }
+        body { background-color: var(--bg-color); font-family: 'Inter', sans-serif; overflow: hidden; user-select: none; transition: background-color 0.4s ease; }
+        
+        #canvas-area { background-image: radial-gradient(var(--grid-dot) 1.5px, transparent 1.5px); background-size: var(--grid-size) var(--grid-size); position: relative; height: 100vh; width: 100%; transition: filter 1.2s ease; }
+        
+        .page-header { position: fixed; top: 24px; left: 24px; z-index: 2000; padding: 10px 24px; background: var(--glass-bg); backdrop-filter: blur(15px); border-radius: 15px; border: 2px solid var(--glass-border); font-family: 'Young Serif', serif; font-size: 1.3rem; color: var(--text-main); cursor: pointer; box-shadow: 4px 4px 0px var(--note-shadow-color); transition: all 0.3s ease; }
+        
+        /* --- NOTE CARD --- */
+        .note-card { position: absolute; border-radius: 1.8rem; box-shadow: var(--note-shadow); display: flex; flex-direction: column; border: 3px solid rgba(0, 0, 0, 0.08); min-width: 320px; min-height: 260px; background: #fff; transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.4s ease, left 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275), top 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); animation: initSpawn 0.5s ease-out forwards; overflow: visible; }
+        .note-inner-wrap { display: flex; flex-direction: column; flex: 1; width: 100%; height: 100%; transition: filter 0.5s ease, opacity 0.5s ease; border-radius: 1.8rem; overflow: hidden; position: relative; }
+        
+        @keyframes initSpawn { 0% { opacity: 0; transform: scale(0.9) translateY(10px); } 100% { opacity: 1; transform: scale(1) translateY(0); } }
+        .note-card.dragging { z-index: 1000 !important; box-shadow: var(--lift-shadow); transform: scale(1.04) translate(-8px, -8px) !important; transition: left 0s, top 0s !important; cursor: grabbing; }
+        .note-card.ghosting .note-inner-wrap { filter: grayscale(1) blur(10px); opacity: 0.15; pointer-events: none; }
+
+        /* --- TYPOGRAPHY --- */
+        [contenteditable]:empty:before { content: attr(data-placeholder); color: var(--text-sub); font-style: italic; opacity: 0.5; pointer-events: none; position: absolute; }
+        .note-header { cursor: grab; padding: 1.25rem 1.5rem 1rem 1.5rem; display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid rgba(0,0,0,0.04); }
+        .note-footer { padding: 1rem 1.5rem 1.5rem; display: flex; justify-content: space-between; align-items: center; border-top: 2px solid rgba(0,0,0,0.04); margin-top: 0px; }
+
+        .note-title { font-family: 'Young Serif', serif; font-size: 1.25rem; outline: none; white-space: nowrap; overflow: hidden; color: #1a1a1a; flex: 1; margin-right: 10px; cursor: text; }
+        .note-content { flex: 1; padding: 1.25rem 1.5rem; font-size: 1.05rem; overflow-y: auto; color: #333; line-height: 1.7; outline: none; }
+        
+        body.dark .note-title, body.dark .note-content { color: #111 !important; }
+
+        .save-status { font-family: 'Courier New', Courier, monospace; font-size: 0.65rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: rgba(0,0,0,0.3); }
+        
+        /* LOCKED HORIZONTAL FOOTER TOOLS */
+        .footer-tools { 
+            display: flex !important; 
+            flex-direction: row !important; 
+            gap: 8px; 
+            align-items: center; 
+            flex-shrink: 0;
+        }
+        
+        .tool-btn, .delete-btn { width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,0.4); border: 2px solid rgba(0,0,0,0.08); cursor: pointer; transition: 0.3s; color: rgba(0,0,0,0.4); flex-shrink: 0; }
+        .tool-btn:hover { background: #fff; transform: translate(-2px, -2px); color: #000; box-shadow: 4px 4px 0px rgba(0,0,0,0.1); }
+        .delete-btn { border-color: rgba(239, 68, 68, 0.1); }
+        .delete-btn:hover { background: #fff1f2; border-color: #ef4444; color: #ef4444; transform: translate(-2px, -2px); box-shadow: 4px 4px 0px rgba(239, 68, 68, 0.2); }
+
+        /* --- UNDO OVERLAY --- */
+        .undo-overlay { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 100; background: var(--glass-bg); backdrop-filter: blur(25px); border: 2px solid var(--glass-border); border-radius: 20px; padding: 12px 16px 18px 16px; display: flex; align-items: center; gap: 12px; box-shadow: 0 15px 30px rgba(0,0,0,0.15); animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); pointer-events: auto !important; }
+        @keyframes popIn { 0% { transform: translate(-50%, -50%) scale(0.7); opacity: 0; } 100% { transform: translate(-50%, -50%) scale(1); opacity: 1; } }
+        .undo-btn-small { background: #fff; color: #111; padding: 6px 14px; border-radius: 12px; font-weight: 800; font-size: 0.8rem; cursor: pointer; border: 1px solid rgba(0,0,0,0.1); text-transform: uppercase; letter-spacing: 0.05em; transition: transform 0.2s; }
+        .undo-mini-progress { position: absolute; bottom: 8px; left: 14px; right: 14px; height: 4px; background: rgba(0,0,0,0.1); border-radius: 10px; overflow: hidden; }
+        .undo-mini-bar { height: 100%; background: var(--undo-bar); width: 100%; transform-origin: left; opacity: 0.7; }
+
+        .hl-marker { background: linear-gradient(104deg, rgba(255,242,0,0.3) 0.9%, rgba(255,242,0,0.7) 2.4%, rgba(255,242,0,0.5) 5.8%, rgba(255,242,0,0.3) 93%); padding: 0.1em 0.25em; border-radius: 0.4em 0.1em; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+
+        /* --- COLOR PICKER --- */
+        .color-popup { position: absolute; bottom: 75px; right: 20px; background: rgba(255,255,255,0.95); backdrop-filter: blur(15px); border-radius: 1.4rem; padding: 14px; display: flex; flex-direction: column; gap: 12px; visibility: hidden; opacity: 0; transform: translateY(15px); transition: 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); z-index: 100; box-shadow: 8px 8px 0px rgba(0,0,0,0.1); border: 2px solid rgba(0,0,0,0.05); }
+        .color-popup.open { visibility: visible; opacity: 1; transform: translateY(0); }
+        .swatch-grid { display: flex; gap: 8px; }
+        .swatch { width: 26px; height: 26px; border-radius: 50%; cursor: pointer; border: 2px solid rgba(0,0,0,0.05); transition: 0.2s; }
+        .hex-input-wrap { display: flex; align-items: center; background: rgba(0,0,0,0.05); border-radius: 8px; padding: 4px 8px; gap: 4px; }
+        .hex-input-wrap span { font-family: monospace; font-weight: bold; opacity: 0.4; color: #000; }
+        .hex-field { background: transparent; border: none; width: 70px; font-family: monospace; font-size: 0.8rem; outline: none; text-transform: uppercase; color: #000; }
+
+        .theme-sun { background: #FFD93D !important; } .theme-coral { background: #FF6B6B !important; } .theme-sky { background: #6BCB77 !important; } .theme-sea { background: #4D96FF !important; } .theme-lavender { background: #B983FF !important; } .theme-sunset { background: #FF8C32 !important; }
+
+        /* --- SPLASH / EMPTY STATE --- */
+        #empty-overlay { position: fixed; inset: 0; backdrop-filter: blur(40px) saturate(160%); background: rgba(255, 255, 255, 0.1); z-index: 1500; opacity: 0; visibility: hidden; transition: opacity 1.2s cubic-bezier(0.2, 0, 0, 1), visibility 1.2s; }
+        body.is-empty #empty-overlay { opacity: 1; visibility: visible; }
+        body.dark #empty-overlay { background: rgba(0, 0, 0, 0.2); }
+
+        .fab-container { position: fixed; z-index: 2000; display: flex; align-items: center; justify-content: center; padding: 10px; background: var(--glass-bg); backdrop-filter: blur(25px); border-radius: 60px; border: 2px solid var(--glass-border); box-shadow: 8px 8px 0px var(--note-shadow-color); left: 50%; top: 50%; transform: translate(-50%, -50%) scale(1.4); transition: transform 1.4s cubic-bezier(0.2, 0, 0, 1), box-shadow 1.4s cubic-bezier(0.2, 0, 0, 1), padding 1.2s ease, background-color 0.4s ease; }
+        body:not(.is-empty) .fab-container { transform: translate(-50%, calc(50vh - 100px)) scale(1); padding: 8px; box-shadow: 6px 6px 0px var(--note-shadow-color); }
+        .fab-btn { flex-shrink: 0; background: #fff; padding: 14px 34px; border-radius: 40px; font-weight: 700; cursor: pointer; color: #111; display: flex; align-items: center; justify-content: center; gap: 10px; border: 2px solid rgba(0,0,0,0.05); transition: all 0.3s ease; }
+        
+        #canvas-label { overflow: hidden; white-space: nowrap; max-width: 200px; opacity: 1; transition: max-width 1.2s cubic-bezier(0.2, 0, 0, 1), opacity 0.8s ease, padding 1.2s; pointer-events: none; }
+        body.is-empty #canvas-label { max-width: 0; opacity: 0; padding: 0; margin: 0; }
+
+        .resize-handle { position: absolute; bottom: 0; right: 0; width: 24px; height: 24px; cursor: nwse-resize; z-index: 20; }
+    </style>
+</head>
+<body class="light is-empty">
+    
+    <div id="empty-overlay"></div>
+    <header class="page-header" id="mode-toggle">My Notes</header>
+    <main id="canvas-area"></main>
+    
+    <div class="fab-container">
+        <button class="fab-btn" onclick="createNewNoteFromServer()">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+            New Note
+        </button>
+        <div id="canvas-label" class="px-5 text-xs font-bold tracking-widest uppercase" style="color: var(--text-sub)">v1.0</div>
+    </div>
+
+    <script>
+        const THEMES = ['theme-sun', 'theme-coral', 'theme-sky', 'theme-sea', 'theme-lavender', 'theme-sunset'];
+        let maxZIndex = 100;
+        const ICONS = {
+            highlighter: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/><path d="m18 4 3 3"/></svg>`,
+            palette: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.927 0 1.7-.773 1.7-1.7 0-.427-.173-.809-.451-1.082A1.516 1.516 0 0 1 12.8 18c0-.827.673-1.5 1.5-1.5H17c2.761 0 5-2.239 5-5 0-5.243-4.5-9.5-10-9.5z"/></svg>`,
+            delete: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>`,
+            bin: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="opacity:0.6"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>`
+        };
+
+        const toggle = document.getElementById('mode-toggle');
+        toggle.addEventListener('click', () => { document.body.classList.toggle('dark'); localStorage.setItem('notes-theme', document.body.classList.contains('dark') ? 'dark' : 'light'); });
+        if(localStorage.getItem('notes-theme') === 'dark') document.body.classList.add('dark');
+
+        function checkEmptyState() {
+            const activeNotes = document.querySelectorAll('.note-card:not(.ghosting)').length;
+            if (activeNotes === 0) {
+                setTimeout(() => {
+                    const finalCount = document.querySelectorAll('.note-card').length;
+                    if (finalCount === 0) document.body.classList.add('is-empty');
+                }, 400);
+            } else {
+                document.body.classList.remove('is-empty');
+            }
+        }
+
+        function findEmptySpot(width, height) {
+            const buffer = 15;
+            const canvasWidth = window.innerWidth;
+            const canvasHeight = window.innerHeight;
+            const notes = Array.from(document.querySelectorAll('.note-card:not(.ghosting)'));
+            const obstacles = notes.map(note => ({ left: parseInt(note.style.left) - buffer, right: parseInt(note.style.left) + note.offsetWidth + buffer, top: parseInt(note.style.top) - buffer, bottom: parseInt(note.style.top) + note.offsetHeight + buffer }));
+            for (let i = 0; i < 100; i++) {
+                const x = Math.floor(Math.random() * (canvasWidth - width - 100)) + 50;
+                const y = Math.floor(Math.random() * (canvasHeight - height - 150)) + 80;
+                if (!obstacles.some(obs => x < obs.right && (x + width) > obs.left && y < obs.bottom && (y + height) > obs.top)) return { x: Math.round(x), y: Math.round(y) };
+            }
+            return { x: Math.round(Math.random() * (canvasWidth - width - 100) + 50), y: Math.round(Math.random() * (canvasHeight - height - 150) + 80) };
+        }
+
+        function formatTime(unix) {
+            if (!unix || unix === "undefined") return "Just now";
+            const date = new Date(unix * 1000);
+            return `Stamped ${date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+        }
+
+        async function fetchNotes() {
+            try { 
+                const res = await fetch('/api/notes'); 
+                const data = await res.json(); 
+                data.forEach(n => renderNote(n)); 
+                checkEmptyState();
+            } catch (e) { checkEmptyState(); }
+        }
+
+        async function createNewNoteFromServer() {
+            const w = 320, h = 260;
+            const spot = findEmptySpot(w, h);
+            const payload = { title: "", content: "", x: spot.x, y: spot.y, width: w, height: h, theme: THEMES[Math.floor(Math.random() * THEMES.length)] };
+            document.body.classList.remove('is-empty');
+            const res = await fetch('/api/notes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+            if (res.ok) { 
+                const data = await res.json(); 
+                const noteEl = renderNote(data); 
+                setTimeout(() => noteEl.querySelector('.note-title').focus(), 100); 
+            }
+        }
+
+        function renderNote(data) {
+            const note = document.createElement('div');
+            note.dataset.id = data.id;
+            note.dataset.updatedAt = data.updated_at;
+            if (data.theme && data.theme.startsWith('#')) { note.className = `note-card`; note.style.backgroundColor = data.theme; }
+            else { note.className = `note-card ${data.theme || 'theme-sun'}`; }
+            note.style.left = data.x + 'px'; note.style.top = data.y + 'px';
+            note.style.width = data.width + 'px'; note.style.height = data.height + 'px';
+
+            note.innerHTML = `
+                <div class="note-inner-wrap">
+                    <div class="note-header">
+                        <div class="note-title" contenteditable="true" spellcheck="false" data-placeholder="Note Title">${data.title || ''}</div>
+                        <div class="delete-btn" title="Discard">${ICONS.delete}</div>
+                    </div>
+                    <div class="note-content" contenteditable="true" spellcheck="false" data-placeholder="..."> ${data.content || ''} </div>
+                    <div class="note-footer">
+                        <div class="save-status">${formatTime(data.updated_at)}</div>
+                        <div class="footer-tools">
+                            <div class="tool-btn hl-trigger" title="Highlighter">${ICONS.highlighter}</div>
+                            <div class="tool-btn color-trigger" title="Color Picker">${ICONS.palette}</div>
+                        </div>
+                    </div>
+                    <div class="color-popup">
+                        <div class="swatch-grid">${THEMES.map(t => `<div class="swatch ${t}" data-theme="${t}"></div>`).join('')}</div>
+                        <div class="hex-input-wrap"><span>#</span><input type="text" class="hex-field" placeholder="FFFFFF" maxlength="6"></div>
+                    </div>
+                </div>
+                <div class="resize-handle"></div>
+            `;
+
+            attachEvents(note);
+            document.getElementById('canvas-area').appendChild(note);
+            checkEmptyState();
+            return note;
+        }
+
+        function attachEvents(note) {
+            const id = note.dataset.id;
+            let saveTimeout;
+            let currentUndoTimeout = null;
+
+            const autoSave = () => { clearTimeout(saveTimeout); saveTimeout = setTimeout(() => updateNoteInDB(id, note), 1000); };
+            note.addEventListener('mousedown', () => note.style.zIndex = ++maxZIndex);
+            
+            const hl = note.querySelector('.hl-trigger');
+            if (hl) hl.addEventListener('mousedown', (e) => {
+                e.preventDefault(); const selection = window.getSelection();
+                if (!selection.rangeCount) return;
+                const range = selection.getRangeAt(0);
+                let hlSpan = selection.anchorNode.parentElement.closest('.hl-marker');
+                if (hlSpan) { const textNode = document.createTextNode(hlSpan.innerText); hlSpan.replaceWith(textNode); autoSave(); }
+                else if (range.toString().length > 0) { const span = document.createElement('span'); span.className = 'hl-marker'; try { range.surroundContents(span); autoSave(); } catch(err) {} }
+            });
+
+            note.querySelector('.note-title').addEventListener('input', autoSave);
+            note.querySelector('.note-content').addEventListener('input', autoSave);
+            
+            const colorTrigger = note.querySelector('.color-trigger');
+            const popup = note.querySelector('.color-popup');
+            if (colorTrigger && popup) {
+                colorTrigger.addEventListener('click', e => { e.stopPropagation(); popup.classList.toggle('open'); });
+                popup.addEventListener('click', e => {
+                    if (e.target.classList.contains('swatch')) {
+                        note.style.backgroundColor = "";
+                        THEMES.forEach(t => note.classList.remove(t));
+                        note.classList.add(e.target.dataset.theme);
+                        popup.classList.remove('open');
+                        autoSave();
+                    }
+                });
+            }
+
+            const hexField = note.querySelector('.hex-field');
+            if (hexField) hexField.addEventListener('keydown', e => {
+                if (e.key === 'Enter') {
+                    const hex = hexField.value.trim();
+                    if (/^[0-9A-F]{6}$/i.test(hex)) {
+                        THEMES.forEach(t => note.classList.remove(t));
+                        note.style.backgroundColor = `#${hex}`;
+                        if (popup) popup.classList.remove('open');
+                        autoSave();
+                    }
+                }
+            });
+
+            const del = note.querySelector('.delete-btn');
+            if (del) del.addEventListener('click', () => {
+                note.classList.add('ghosting');
+                const overlay = document.createElement('div');
+                overlay.className = 'undo-overlay';
+                overlay.innerHTML = `${ICONS.bin}<button class="undo-btn-small">Undo</button><div class="undo-mini-progress"><div class="undo-mini-bar"></div></div>`;
+                note.appendChild(overlay);
+                const bar = overlay.querySelector('.undo-mini-bar');
+                setTimeout(() => { if(bar) { bar.style.transition = 'none'; bar.style.transform = 'scaleX(1)'; void bar.offsetWidth; bar.style.transition = 'transform 5s linear'; bar.style.transform = 'scaleX(0)'; } }, 50);
+
+                overlay.querySelector('.undo-btn-small').addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    clearTimeout(currentUndoTimeout);
+                    note.classList.remove('ghosting');
+                    overlay.remove();
+                    checkEmptyState();
+                });
+
+                currentUndoTimeout = setTimeout(async () => {
+                    await fetch(`/api/notes/${id}`, { method: 'DELETE' });
+                    note.remove();
+                    checkEmptyState();
+                }, 5000);
+            });
+
+            const header = note.querySelector('.note-header');
+            const title = note.querySelector('.note-title');
+            if (header) header.addEventListener('mousedown', e => {
+                if (e.target.closest('.delete-btn') || note.classList.contains('ghosting')) return;
+                if (e.target === title && document.activeElement === title) return;
+                e.preventDefault(); 
+                startAction(e, note, 'drag');
+            });
+
+            const resizer = note.querySelector('.resize-handle');
+            if (resizer) resizer.addEventListener('mousedown', e => {
+                e.preventDefault(); e.stopPropagation();
+                startAction(e, note, 'resize');
+            });
+
+            note.querySelectorAll('[contenteditable]').forEach(el => el.addEventListener('mousedown', e => e.stopPropagation()));
+        }
+
+        async function updateNoteInDB(id, el) {
+            if (!id || id === "undefined" || el.classList.contains('ghosting')) return;
+            let themeValue = Array.from(el.classList).find(c => c.startsWith('theme-'));
+            if (!themeValue) {
+                const bg = el.style.backgroundColor;
+                if (bg && bg.startsWith('rgb')) {
+                    const parts = bg.match(/\d+/g);
+                    themeValue = "#" + parts.map(x => parseInt(x).toString(16).padStart(2, '0')).join('');
+                } else { themeValue = bg || "theme-sun"; }
+            }
+            const payload = { title: el.querySelector('.note-title').innerText, content: el.querySelector('.note-content').innerHTML, x: Math.round(parseFloat(el.style.left)), y: Math.round(parseFloat(el.style.top)), width: Math.round(el.offsetWidth), height: Math.round(el.offsetHeight), theme: themeValue };
+            const res = await fetch(`/api/notes/${id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+            if (res.ok) { const data = await res.json(); el.dataset.updatedAt = data.updated_at; el.querySelector('.save-status').innerText = formatTime(data.updated_at); }
+        }
+
+        let currentActive = null, actionType = null, startX, startY, initL, initT, initW, initH;
+        function startAction(e, note, type) {
+            currentActive = note; actionType = type;
+            startX = e.clientX; startY = e.clientY;
+            initL = note.offsetLeft; initT = note.offsetTop;
+            initW = note.offsetWidth; initH = note.offsetHeight;
+            if (type === 'drag') currentActive.classList.add('dragging');
+        }
+
+        window.addEventListener('mousemove', e => {
+            if (!currentActive) return;
+            const dx = e.clientX - startX, dy = e.clientY - startY;
+            if (actionType === 'drag') { 
+                currentActive.style.left = Math.round(initL + dx) + 'px'; 
+                currentActive.style.top = Math.round(initT + dy) + 'px'; 
+            }
+            else if (actionType === 'resize') { 
+                currentActive.style.width = Math.max(320, initW + dx) + 'px'; 
+                currentActive.style.height = Math.max(260, initH + dy) + 'px'; 
+            }
+        });
+
+        window.addEventListener('mouseup', () => {
+            if (!currentActive) return;
+            currentActive.classList.remove('dragging');
+            updateNoteInDB(currentActive.dataset.id, currentActive);
+            currentActive = null;
+        });
+
+        document.addEventListener('DOMContentLoaded', fetchNotes);
+        window.addEventListener('click', (e) => { if (!e.target.closest('.color-popup') && !e.target.closest('.color-trigger')) document.querySelectorAll('.color-popup').forEach(p => p.classList.remove('open')); });
+    </script>
+</body>
+</html>
