@@ -11,7 +11,6 @@ requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.129.0",
     "pydantic>=2.12.5",
-    "pysqlite3>=0.6.0",
     "uvicorn>=0.41.0",
 ]
 
