@@ -6,6 +6,7 @@ from pydantic import BaseModel
 from typing import List, Optional
 import sqlite3
 import time
+import bleach
 
 import uvicorn
 import os
@@ -14,6 +15,23 @@ import argparse
 
 app = FastAPI()
 DB_NAME = os.getenv("DB_NAME", "notes_canvas.db")
+
+# --- HTML SANITIZATION ---
+# Allow only safe HTML tags and attributes for note formatting
+ALLOWED_TAGS = ['span', 'br', 'p', 'strong', 'em', 'u']
+ALLOWED_ATTRIBUTES = {'span': ['class']}
+ALLOWED_CLASSES = ['hl-marker']  # Only allow highlight marker class
+
+def sanitize_html(content: str) -> str:
+    """Sanitize HTML content to prevent XSS attacks while preserving safe formatting."""
+    if not content:
+        return content
+    return bleach.clean(
+        content,
+        tags=ALLOWED_TAGS,
+        attributes=ALLOWED_ATTRIBUTES,
+        strip=True
+    )
 
 # --- DETAILED ERROR LOGGING ---
 @app.exception_handler(RequestValidationError)
@@ -73,22 +91,32 @@ def get_notes():
 def create_note(note: NoteModel):
     now = int(time.time())
     new_uuid = str(uuid.uuid4()) # Generate UUID
+
+    # Sanitize content before storing
+    sanitized_title = bleach.clean(note.title, tags=[], strip=True)
+    sanitized_content = sanitize_html(note.content)
+
     with sqlite3.connect(DB_NAME) as conn:
         conn.execute(
             "INSERT INTO notes (id, title, content, x, y, width, height, theme, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (new_uuid, note.title, note.content, note.x, note.y, note.width, note.height, note.theme, now)
+            (new_uuid, sanitized_title, sanitized_content, note.x, note.y, note.width, note.height, note.theme, now)
         )
-    
+
     # Use model_dump() instead of .dict() for Pydantic V2
-    return {**note.model_dump(), "id": new_uuid, "updated_at": now}
+    return {**note.model_dump(), "id": new_uuid, "updated_at": now, "title": sanitized_title, "content": sanitized_content}
 
 @app.put("/api/notes/{note_id}")
 def update_note(note_id: str, note: NoteModel):
     now = int(time.time())
+
+    # Sanitize content before storing
+    sanitized_title = bleach.clean(note.title, tags=[], strip=True)
+    sanitized_content = sanitize_html(note.content)
+
     with sqlite3.connect(DB_NAME) as conn:
         cursor = conn.execute(
             "UPDATE notes SET title=?, content=?, x=?, y=?, width=?, height=?, theme=?, updated_at=? WHERE id=?",
-            (note.title, note.content, note.x, note.y, note.width, note.height, note.theme, now, note_id)
+            (sanitized_title, sanitized_content, note.x, note.y, note.width, note.height, note.theme, now, note_id)
         )
         if cursor.rowcount == 0:
             raise HTTPException(status_code=404, detail="Note not found")

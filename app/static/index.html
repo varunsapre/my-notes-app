@@ -8,6 +8,7 @@
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23FFD93D'><path d='M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z'/><path d='M14 2v6h6' fill='%23e6b800'/></svg>">
 
     <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/dompurify@3.0.8/dist/purify.min.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Young+Serif&display=swap" rel="stylesheet">
 
@@ -190,13 +191,21 @@
             note.style.left = data.x + 'px'; note.style.top = data.y + 'px';
             note.style.width = data.width + 'px'; note.style.height = data.height + 'px';
 
+            // Sanitize content with DOMPurify (defense-in-depth)
+            const sanitizedTitle = DOMPurify.sanitize(data.title || '', {ALLOWED_TAGS: []});
+            const sanitizedContent = DOMPurify.sanitize(data.content || '', {
+                ALLOWED_TAGS: ['span', 'br'],
+                ALLOWED_ATTR: ['class'],
+                ALLOWED_CLASSES: {'span': ['hl-marker']}
+            });
+
             note.innerHTML = `
                 <div class="note-inner-wrap">
                     <div class="note-header">
-                        <div class="note-title" contenteditable="true" spellcheck="false" data-placeholder="Note Title">${data.title || ''}</div>
+                        <div class="note-title" contenteditable="true" spellcheck="false" data-placeholder="Note Title">${sanitizedTitle}</div>
                         <div class="delete-btn" title="Discard">${ICONS.delete}</div>
                     </div>
-                    <div class="note-content" contenteditable="true" spellcheck="false" data-placeholder="..."> ${data.content || ''} </div>
+                    <div class="note-content" contenteditable="true" spellcheck="false" data-placeholder="...">${sanitizedContent}</div>
                     <div class="note-footer">
                         <div class="save-status">${formatTime(data.updated_at)}</div>
                         <div class="footer-tools">
