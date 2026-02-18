@@ -58,8 +58,6 @@
         }
 
         /* --- LAYER 3: Fixed UI (never transforms) --- */
-        .theme-toggle { position: fixed; top: 24px; left: 24px; z-index: 2000; width: 48px; height: 48px; background: var(--glass-bg); backdrop-filter: blur(15px); border-radius: 50%; border: 2px solid var(--glass-border); cursor: pointer; box-shadow: 4px 4px 0px var(--note-shadow-color); transition: all 0.3s ease; display: flex; align-items: center; justify-content: center; color: var(--text-main); }
-        .theme-toggle:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0px var(--note-shadow-color); }
         .theme-toggle svg { transition: transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
         .theme-toggle.spinning svg { transform: rotate(360deg); }
         .theme-toggle .sun-icon { display: none; }
@@ -68,25 +66,81 @@
         body.dark .theme-toggle .moon-icon { display: none; }
         /* --- TOOLBAR --- */
         .toolbar { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); z-index: 2000; display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--glass-bg); backdrop-filter: blur(25px); border-radius: 60px; border: 2px solid var(--glass-border); box-shadow: 6px 6px 0px var(--note-shadow-color); transition: transform 1.4s cubic-bezier(0.2, 0, 0, 1), bottom 1.4s cubic-bezier(0.2, 0, 0, 1), box-shadow 1.4s cubic-bezier(0.2, 0, 0, 1), background-color 0.4s ease, gap 0.4s ease; }
-        body.overview-mode .toolbar { gap: 0; }
+        body.overview-mode .toolbar { }
         body.is-empty .toolbar { bottom: 50%; transform: translate(-50%, 50%) scale(1.4); box-shadow: 8px 8px 0px var(--note-shadow-color); }
         .toolbar-btn { flex-shrink: 0; background: #fff; padding: 10px 20px; border-radius: 40px; font-weight: 700; cursor: pointer; color: #111; display: flex; align-items: center; justify-content: center; gap: 8px; border: 2px solid rgba(0,0,0,0.05); transition: all 0.3s ease; font-family: 'Inter', sans-serif; font-size: 0.9rem; }
         .toolbar-btn:hover { transform: translate(-1px, -1px); box-shadow: 3px 3px 0px rgba(0,0,0,0.1); }
         .toolbar-btn-icon { padding: 10px 14px; position: relative; min-width: 44px; overflow: hidden; gap: 0; }
         .toolbar-btn-icon .reset-icon { display: block; transition: opacity 0.3s ease, transform 0.3s ease; }
         .toolbar-btn-icon .overview-text { max-width: 0; opacity: 0; overflow: hidden; white-space: nowrap; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.05em; transition: max-width 0.4s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s ease, margin 0.4s ease; margin-left: 0; }
-        body.overview-mode .toolbar-btn-icon { background: var(--text-main); border-color: var(--text-main); color: #fff; }
-        body.overview-mode .toolbar-btn-icon .reset-icon { opacity: 0; transform: scale(0); position: absolute; }
-        body.overview-mode .toolbar-btn-icon .overview-text { max-width: 160px; opacity: 1; }
+        body.overview-mode #reset-view { background: var(--text-main); border-color: var(--text-main); color: #fff; }
+        body.overview-mode #reset-view .reset-icon { color: #fff; }
+        body.overview-mode .toolbar-btn-icon .overview-text { max-width: 0; opacity: 0; }
         .toolbar-divider { width: 2px; height: 24px; background: var(--glass-border); border-radius: 1px; flex-shrink: 0; transition: opacity 0.4s ease, max-width 0.4s ease; overflow: hidden; }
-        body.overview-mode .toolbar-divider { opacity: 0; max-width: 0; }
+        body.overview-mode .toolbar-divider { }
         .toolbar-btn-new { transition: all 0.3s ease, max-width 0.4s ease, opacity 0.3s ease, padding 0.4s ease; overflow: hidden; max-width: 200px; }
-        body.overview-mode .toolbar-btn-new { max-width: 0; opacity: 0; padding: 0; border-width: 0; }
+        body.overview-mode .toolbar-btn-new { opacity: 0.35; cursor: not-allowed; pointer-events: none; }
         body.overview-mode .note-indicator { opacity: 0 !important; pointer-events: none; }
 
         /* --- OVERVIEW BLUR TRANSITION --- */
         .overview-blur-overlay { position: fixed; inset: 0; z-index: 1998; pointer-events: none; backdrop-filter: blur(0px); transition: none; opacity: 0; }
         .overview-blur-overlay.active { opacity: 1; }
+
+        /* --- BENTO OVERLAY --- */
+        .bento-overlay {
+            position: fixed; inset: 0; z-index: 1999;
+            background: rgba(0, 0, 0, 0.35);
+            backdrop-filter: blur(40px) saturate(140%);
+            display: flex; flex-direction: column;
+            padding: 32px 40px 24px;
+            opacity: 0; visibility: hidden; pointer-events: none;
+            transition: opacity 0.35s ease, visibility 0.35s ease;
+        }
+        body.dark .bento-overlay { background: rgba(0, 0, 0, 0.55); }
+        body.overview-mode .bento-overlay { opacity: 1; visibility: visible; pointer-events: auto; }
+
+        .bento-header { display: flex; align-items: baseline; gap: 12px; margin-bottom: 24px; flex-shrink: 0; }
+        .bento-title { font-family: 'Young Serif', serif; font-size: 1.6rem; color: var(--text-main); }
+        .bento-count { font-size: 0.8rem; font-weight: 600; color: var(--text-sub); letter-spacing: 0.05em; text-transform: uppercase; }
+
+        .bento-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+            gap: 16px;
+            overflow-y: auto;
+            flex: 1;
+            padding-bottom: 80px;
+            align-content: end;
+        }
+        .bento-grid::-webkit-scrollbar { width: 6px; }
+        .bento-grid::-webkit-scrollbar-track { background: transparent; }
+        .bento-grid::-webkit-scrollbar-thumb { background: var(--glass-border); border-radius: 3px; }
+
+        .bento-card {
+            aspect-ratio: 5 / 2;
+            border-radius: 16px;
+            padding: 14px 16px;
+            cursor: pointer;
+            display: flex; flex-direction: column; justify-content: flex-end;
+            border: 2px solid rgba(0, 0, 0, 0.06);
+            box-shadow: 4px 4px 0px var(--note-shadow-color);
+            transition: transform 0.25s ease, box-shadow 0.25s ease;
+            opacity: 0; transform: translateY(12px);
+            animation: bentoIn 0.35s ease forwards;
+        }
+        .bento-card:hover { transform: translate(-2px, -4px); box-shadow: 6px 8px 0px var(--note-shadow-color); }
+        @keyframes bentoIn { to { opacity: 1; transform: translateY(0); } }
+
+        .bento-card-title {
+            font-family: 'Young Serif', serif;
+            font-size: 0.9rem;
+            color: rgba(0, 0, 0, 0.7);
+            line-height: 1.3;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
 
         /* --- NOTE CARD --- */
         .note-card { position: absolute; border-radius: 1.8rem; box-shadow: var(--note-shadow); display: flex; flex-direction: column; border: 3px solid rgba(0, 0, 0, 0.08); min-width: 320px; min-height: 260px; background: #fff; transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.4s ease, left 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275), top 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); animation: initSpawn 0.5s ease-out forwards; overflow: visible; }
@@ -125,6 +179,27 @@
         .undo-mini-bar { height: 100%; background: var(--undo-bar); width: 100%; transform-origin: left; opacity: 0.7; }
 
         .hl-marker { background: linear-gradient(104deg, rgba(255,242,0,0.3) 0.9%, rgba(255,242,0,0.7) 2.4%, rgba(255,242,0,0.5) 5.8%, rgba(255,242,0,0.3) 93%); padding: 0.1em 0.25em; border-radius: 0.4em 0.1em; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+
+        /* --- RICH TEXT: Lists --- */
+        .note-content .list-line { padding-left: 24px; position: relative; }
+        .note-content .list-line::before { content: '•'; position: absolute; left: 8px; color: rgba(0,0,0,0.4); }
+        .note-content .list-line-ordered { padding-left: 24px; position: relative; counter-increment: ol-counter; }
+        .note-content .list-line-ordered::before { content: counter(ol-counter) '.'; position: absolute; left: 4px; color: rgba(0,0,0,0.4); font-size: 0.9em; }
+        .note-content { counter-reset: ol-counter; }
+
+        /* --- RICH TEXT: Checklists --- */
+        .note-content .checklist-item { display: flex; flex-direction: row; align-items: flex-start; gap: 8px; }
+        .note-content .checklist-item input[type="checkbox"] { margin-top: 5px; cursor: pointer; flex-shrink: 0; }
+        .note-content .checklist-item.checked > span { text-decoration: line-through; opacity: 0.5; }
+
+        /* --- RICH TEXT: Divider --- */
+        .note-content hr { border: none; border-top: 1.5px solid rgba(0,0,0,0.12); margin: 12px 0; }
+
+        /* --- RICH TEXT: Indentation --- */
+        .indent-1 { padding-left: 28px !important; }
+        .indent-2 { padding-left: 56px !important; }
+        .indent-3 { padding-left: 84px !important; }
+        .indent-4 { padding-left: 112px !important; }
 
         /* --- COLOR PICKER --- */
         .color-popup { position: absolute; bottom: 75px; right: 20px; background: rgba(255,255,255,0.95); backdrop-filter: blur(15px); border-radius: 1.4rem; padding: 14px; display: flex; flex-direction: column; gap: 12px; visibility: hidden; opacity: 0; transform: translateY(15px); transition: 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); z-index: 100; box-shadow: 8px 8px 0px rgba(0,0,0,0.1); border: 2px solid rgba(0,0,0,0.05); }
@@ -191,12 +266,17 @@
     <!-- Overview blur transition overlay -->
     <div class="overview-blur-overlay" id="overview-blur"></div>
 
+    <!-- Bento card overview overlay -->
+    <div class="bento-overlay" id="bento-overlay">
+        <div class="bento-header">
+            <span class="bento-title">All Notes</span>
+            <span class="bento-count" id="bento-count"></span>
+        </div>
+        <div class="bento-grid" id="bento-grid"></div>
+    </div>
+
     <!-- Layer 3: Fixed UI (never transforms) -->
     <div id="empty-overlay"></div>
-    <button class="theme-toggle" id="mode-toggle" title="Toggle theme">
-        <svg class="sun-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
-        <svg class="moon-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-    </button>
     <div class="toolbar">
         <button class="toolbar-btn toolbar-btn-new" onclick="createNewNoteFromServer()">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
@@ -206,6 +286,11 @@
         <button id="reset-view" class="toolbar-btn toolbar-btn-icon" title="Overview">
             <svg class="reset-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg>
             <span class="overview-text">Overview Mode</span>
+        </button>
+        <div class="toolbar-divider"></div>
+        <button class="toolbar-btn toolbar-btn-icon theme-toggle" id="mode-toggle" title="Toggle theme">
+            <svg class="sun-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+            <svg class="moon-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
         </button>
     </div>
 
@@ -487,47 +572,11 @@
 
             if (isOverview) {
                 exitOverview();
-                // If zoom is too close to min, bump up so the change is noticeable
-                if (viewport.zoom < MIN_ZOOM + 0.05) {
-                    const vw = window.innerWidth, vh = window.innerHeight;
-                    const cx = (vw / 2 - viewport.x) / viewport.zoom;
-                    const cy = (vh / 2 - viewport.y) / viewport.zoom;
-                    const tz = 0.5;
-                    animatePanTo(vw / 2 - cx * tz, vh / 2 - cy * tz, tz);
-                }
                 return;
             }
 
-            // Compute bounding box of all notes in world coords
-            let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-            notes.forEach(note => {
-                const nx = parseFloat(note.style.left) || 0;
-                const ny = parseFloat(note.style.top) || 0;
-                const nw = parseFloat(note.style.width) || 320;
-                const nh = parseFloat(note.style.height) || 260;
-                minX = Math.min(minX, nx);
-                minY = Math.min(minY, ny);
-                maxX = Math.max(maxX, nx + nw);
-                maxY = Math.max(maxY, ny + nh);
-            });
-
-            const padding = 120;
-            const bw = maxX - minX;
-            const bh = maxY - minY;
-            const vw = window.innerWidth;
-            const vh = window.innerHeight;
-
-            const zoomX = (vw - padding * 2) / bw;
-            const zoomY = (vh - padding * 2) / bh;
-            const targetZoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, Math.min(zoomX, zoomY)));
-
-            const centerX = (minX + maxX) / 2;
-            const centerY = (minY + maxY) / 2;
-            const tx = vw / 2 - centerX * targetZoom;
-            const ty = vh / 2 - centerY * targetZoom;
-
             enterOverview();
-            animatePanTo(tx, ty, targetZoom);
+            playBlurTransition();
         }
 
         // =====================================================
@@ -538,6 +587,10 @@
         let isSpacePressed = false;
 
         window.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && isOverview) {
+                exitOverview();
+                return;
+            }
             if (e.code === 'Space' && !e.repeat && !isEditing()) {
                 isSpacePressed = true;
                 document.body.classList.add('is-space-ready');
@@ -562,29 +615,6 @@
         }
 
         viewportEl.addEventListener('mousedown', (e) => {
-            // In overview mode, clicking a note zooms into it
-            if (isOverview && e.button === 0) {
-                const noteCard = e.target.closest('.note-card');
-                if (noteCard && !noteCard.classList.contains('ghosting')) {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    const wx = parseFloat(noteCard.style.left) || 0;
-                    const wy = parseFloat(noteCard.style.top) || 0;
-                    const ww = parseFloat(noteCard.style.width) || 320;
-                    const wh = parseFloat(noteCard.style.height) || 260;
-                    const vw = window.innerWidth, vh = window.innerHeight;
-                    const border = 160;
-                    const idealZoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, Math.min((vw - border) / ww, (vh - border) / wh)));
-                    const tx = vw / 2 - (wx + ww / 2) * idealZoom;
-                    const ty = vh / 2 - (wy + wh / 2) * idealZoom;
-                    exitOverview();
-                    animatePanTo(tx, ty, idealZoom);
-                    // Focus the note title after animation completes
-                    setTimeout(() => noteCard.querySelector('.note-title')?.focus(), 650);
-                    return;
-                }
-            }
-
             // Middle-mouse always pans
             if (e.button === 1) {
                 beginPan(e);
@@ -638,12 +668,15 @@
             if (!isOverview) {
                 isOverview = true;
                 document.body.classList.add('overview-mode');
+                buildBentoGrid();
             }
         }
 
         function exitOverview() {
             if (isOverview) {
-                isOverview = false; document.body.classList.remove('overview-mode');
+                isOverview = false;
+                document.body.classList.remove('overview-mode');
+                setTimeout(() => { document.getElementById('bento-grid').innerHTML = ''; }, 400);
             }
         }
 
@@ -669,6 +702,42 @@
                 }
             }
             blurAnimId = requestAnimationFrame(step);
+        }
+
+        function buildBentoGrid() {
+            const grid = document.getElementById('bento-grid');
+            const countEl = document.getElementById('bento-count');
+            grid.innerHTML = '';
+            const notes = Array.from(document.querySelectorAll('.note-card:not(.ghosting)'))
+                .sort((a, b) => (parseFloat(b.dataset.updatedAt) || 0) - (parseFloat(a.dataset.updatedAt) || 0));
+            countEl.textContent = notes.length + (notes.length === 1 ? ' note' : ' notes');
+
+            notes.forEach((note, i) => {
+                const title = note.querySelector('.note-title')?.innerText?.trim() || 'Untitled';
+                const color = getNoteColor(note);
+                const card = document.createElement('div');
+                card.className = 'bento-card';
+                card.style.backgroundColor = color;
+                card.style.animationDelay = (i * 0.04) + 's';
+                card.innerHTML = `<div class="bento-card-title">${DOMPurify.sanitize(title, { ALLOWED_TAGS: [] })}</div>`;
+
+                card.addEventListener('click', () => {
+                    const wx = parseFloat(note.style.left) || 0;
+                    const wy = parseFloat(note.style.top) || 0;
+                    const ww = parseFloat(note.style.width) || 320;
+                    const wh = parseFloat(note.style.height) || 260;
+                    const vw = window.innerWidth, vh = window.innerHeight;
+                    const border = 160;
+                    const idealZoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, Math.min((vw - border) / ww, (vh - border) / wh)));
+                    const tx = vw / 2 - (wx + ww / 2) * idealZoom;
+                    const ty = vh / 2 - (wy + wh / 2) * idealZoom;
+                    exitOverview();
+                    animatePanTo(tx, ty, idealZoom);
+                    setTimeout(() => note.querySelector('.note-title')?.focus(), 650);
+                });
+
+                grid.appendChild(card);
+            });
         }
 
         viewportEl.addEventListener('wheel', (e) => {
@@ -800,9 +869,9 @@
 
             const sanitizedTitle = DOMPurify.sanitize(data.title || '', { ALLOWED_TAGS: [] });
             const sanitizedContent = DOMPurify.sanitize(data.content || '', {
-                ALLOWED_TAGS: ['span', 'br'],
-                ALLOWED_ATTR: ['class'],
-                ALLOWED_CLASSES: { 'span': ['hl-marker'] }
+                ALLOWED_TAGS: ['span', 'br', 'b', 'strong', 'i', 'em', 'div', 'hr', 'label', 'input'],
+                ALLOWED_ATTR: ['class', 'type', 'checked'],
+                ALLOWED_CLASSES: { 'span': ['hl-marker'], 'div': ['list-line', 'list-line-ordered', 'checklist-item', 'checked', 'indent-1', 'indent-2', 'indent-3', 'indent-4'] }
             });
 
             note.innerHTML = `
@@ -834,6 +903,84 @@
         }
 
         // =====================================================
+        // RICH TEXT: Helpers
+        // =====================================================
+        function getCurrentBlock(contentEl) {
+            const sel = window.getSelection();
+            if (!sel.rangeCount) return null;
+            let node = sel.anchorNode;
+            if (!node) return null;
+            if (node.nodeType === 3) node = node.parentElement;
+            while (node && node !== contentEl && node.parentElement !== contentEl) {
+                node = node.parentElement;
+            }
+            return node;
+        }
+
+        function getAncestor(contentEl, selector) {
+            const sel = window.getSelection();
+            if (!sel.rangeCount) return null;
+            let node = sel.anchorNode;
+            if (node && node.nodeType === 3) node = node.parentElement;
+            while (node && node !== contentEl) {
+                if (node.matches && node.matches(selector)) return node;
+                node = node.parentElement;
+            }
+            return null;
+        }
+
+        function getIndentLevel(el) {
+            for (let i = 4; i >= 1; i--) {
+                if (el.classList.contains('indent-' + i)) return i;
+            }
+            return 0;
+        }
+
+        function setIndentLevel(el, level) {
+            for (let i = 1; i <= 4; i++) el.classList.remove('indent-' + i);
+            if (level > 0) el.classList.add('indent-' + level);
+        }
+
+        function placeCaretIn(el) {
+            const sel = window.getSelection();
+            const range = document.createRange();
+            if (el.childNodes.length > 0) {
+                const lastChild = el.childNodes[el.childNodes.length - 1];
+                if (lastChild.nodeType === 3) {
+                    range.setStart(lastChild, lastChild.length);
+                } else {
+                    range.setStartAfter(lastChild);
+                }
+            } else {
+                range.setStart(el, 0);
+            }
+            range.collapse(true);
+            sel.removeAllRanges();
+            sel.addRange(range);
+        }
+
+        function placeCaretAfter(el) {
+            const sel = window.getSelection();
+            const range = document.createRange();
+            if (el.nextSibling) {
+                range.setStart(el.nextSibling, 0);
+            } else {
+                range.setStartAfter(el);
+            }
+            range.collapse(true);
+            sel.removeAllRanges();
+            sel.addRange(range);
+        }
+
+        function replaceTextNodeBlock(textNode, contentEl, newEl) {
+            if (textNode.parentElement === contentEl) {
+                contentEl.replaceChild(newEl, textNode);
+            } else {
+                textNode.parentElement.replaceWith(newEl);
+            }
+        }
+
+        // =====================================================
         // NOTES: Event Attachment
         // =====================================================
         function attachEvents(note) {
@@ -858,6 +1005,165 @@
 
             note.querySelector('.note-title').addEventListener('input', autoSave);
             note.querySelector('.note-content').addEventListener('input', autoSave);
+
+            // Title: Enter moves focus to content
+            note.querySelector('.note-title').addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    note.querySelector('.note-content').focus();
+                }
+            });
+
+            // Rich text: keydown handler on content
+            const contentEl = note.querySelector('.note-content');
+            contentEl.addEventListener('keydown', (e) => {
+                const isMod = e.metaKey || e.ctrlKey;
+
+                // Bold
+                if (isMod && e.key === 'b') {
+                    e.preventDefault();
+                    document.execCommand('bold');
+                    autoSave();
+                    return;
+                }
+                // Italic
+                if (isMod && e.key === 'i') {
+                    e.preventDefault();
+                    document.execCommand('italic');
+                    autoSave();
+                    return;
+                }
+
+                // Tab / Shift+Tab — indent/outdent
+                if (e.key === 'Tab') {
+                    e.preventDefault();
+                    const block = getCurrentBlock(contentEl);
+                    if (!block || block === contentEl) return;
+                    const cur = getIndentLevel(block);
+                    if (e.shiftKey) {
+                        if (cur > 0) setIndentLevel(block, cur - 1);
+                    } else {
+                        if (cur < 4) setIndentLevel(block, cur + 1);
+                    }
+                    autoSave();
+                    return;
+                }
+
+                // Enter inside checklist
+                if (e.key === 'Enter') {
+                    const checkItem = getAncestor(contentEl, '.checklist-item');
+                    if (checkItem) {
+                        e.preventDefault();
+                        const textSpan = checkItem.querySelector('span');
+                        const text = textSpan ? textSpan.textContent : '';
+                        if (text.trim() === '') {
+                            // Empty checklist item → convert to plain line
+                            const br = document.createElement('br');
+                            checkItem.replaceWith(br);
+                            placeCaretAfter(br);
+                        } else {
+                            // Create new checklist item
+                            const newItem = document.createElement('div');
+                            newItem.className = 'checklist-item';
+                            newItem.innerHTML = '<input type="checkbox"><span></span>';
+                            checkItem.after(newItem);
+                            placeCaretIn(newItem.querySelector('span'));
+                        }
+                        autoSave();
+                        return;
+                    }
+                }
+
+                // Backspace on empty checklist/list lines
+                if (e.key === 'Backspace') {
+                    const block = getCurrentBlock(contentEl);
+                    if (block && block !== contentEl) {
+                        const isChecklist = block.classList.contains('checklist-item');
+                        const isList = block.classList.contains('list-line') || block.classList.contains('list-line-ordered');
+                        if (isChecklist || isList) {
+                            const textContent = isChecklist ? (block.querySelector('span')?.textContent || '') : block.textContent;
+                            if (textContent.trim() === '') {
+                                e.preventDefault();
+                                const br = document.createElement('br');
+                                block.replaceWith(br);
+                                placeCaretAfter(br);
+                                autoSave();
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Rich text: input handler for auto-conversions
+            contentEl.addEventListener('input', (e) => {
+                const sel = window.getSelection();
+                if (!sel.rangeCount) return;
+                const node = sel.anchorNode;
+                if (!node || node.nodeType !== 3) return;
+                const text = node.textContent;
+
+                // --- (entire content is ---) → hr
+                if (text === '---') {
+                    const block = node.parentElement === contentEl ? node : node.parentElement;
+                    const hr = document.createElement('hr');
+                    if (block === node) {
+                        contentEl.replaceChild(hr, node);
+                    } else {
+                        block.replaceWith(hr);
+                    }
+                    // Add a br after hr so user can keep typing
+                    if (!hr.nextSibling) contentEl.appendChild(document.createElement('br'));
+                    placeCaretAfter(hr);
+                    autoSave();
+                    return;
+                }
+
+                // [] → checklist
+                if (text.startsWith('[] ')) {
+                    const remaining = text.slice(3);
+                    const div = document.createElement('div');
+                    div.className = 'checklist-item';
+                    div.innerHTML = `<input type="checkbox"><span>${DOMPurify.sanitize(remaining, {ALLOWED_TAGS:[]})}</span>`;
+                    replaceTextNodeBlock(node, contentEl, div);
+                    placeCaretIn(div.querySelector('span'));
+                    autoSave();
+                    return;
+                }
+
+                // - → bullet list
+                if (text.startsWith('- ')) {
+                    const remaining = text.slice(2);
+                    const div = document.createElement('div');
+                    div.className = 'list-line';
+                    div.textContent = remaining;
+                    replaceTextNodeBlock(node, contentEl, div);
+                    placeCaretIn(div);
+                    autoSave();
+                    return;
+                }
+
+                // N. → ordered list
+                const olMatch = text.match(/^(\d+)\.\s/);
+                if (olMatch) {
+                    const remaining = text.slice(olMatch[0].length);
+                    const div = document.createElement('div');
+                    div.className = 'list-line-ordered';
+                    div.textContent = remaining;
+                    replaceTextNodeBlock(node, contentEl, div);
+                    placeCaretIn(div);
+                    autoSave();
+                    return;
+                }
+            });
+
+            // Checkbox click handler (delegated)
+            contentEl.addEventListener('change', (e) => {
+                if (e.target.matches('.checklist-item input[type="checkbox"]')) {
+                    const item = e.target.closest('.checklist-item');
+                    item.classList.toggle('checked', e.target.checked);
+                    autoSave();
+                }
+            });
 
             // Color picker
             const colorTrigger = note.querySelector('.color-trigger');
@@ -952,6 +1258,12 @@
                     themeValue = "#" + parts.map(x => parseInt(x).toString(16).padStart(2, '0')).join('');
                 } else { themeValue = bg || "theme-sun"; }
             }
+
+            // Sync checkbox checked property to attribute for innerHTML persistence
+            el.querySelectorAll('.checklist-item input[type="checkbox"]').forEach(cb => {
+                if (cb.checked) cb.setAttribute('checked', '');
+                else cb.removeAttribute('checked');
+            });
 
             const payload = {
                 title: el.querySelector('.note-title').innerText,
