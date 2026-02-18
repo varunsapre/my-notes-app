@@ -12,7 +12,7 @@ A local-first notes application that runs entirely on your machine. Your notes s
 ## Get Started
 
 ```bash
-docker-compose up -d
+docker-compose up -d 
 ```
 
 Open `http://localhost:8000` and start taking notes. Your notes are saved to `./data/notes_canvas.db`.

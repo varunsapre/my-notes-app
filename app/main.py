@@ -12,6 +12,10 @@ import uvicorn
 import os
 import uuid
 import argparse
+import logging
+
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger("notes")
 
 app = FastAPI()
 DB_NAME = os.getenv("DB_NAME", "notes_canvas.db")
@@ -89,6 +93,7 @@ def get_notes():
 
 @app.post("/api/notes", response_model=NoteResponse)
 def create_note(note: NoteModel):
+    logger.info("POST /api/notes | x=%d y=%d w=%d h=%d theme=%s", note.x, note.y, note.width, note.height, note.theme)
     now = int(time.time())
     new_uuid = str(uuid.uuid4()) # Generate UUID
 
@@ -107,6 +112,7 @@ def create_note(note: NoteModel):
 
 @app.put("/api/notes/{note_id}")
 def update_note(note_id: str, note: NoteModel):
+    logger.info("PUT /api/notes/%s | x=%d y=%d w=%d h=%d theme=%s", note_id, note.x, note.y, note.width, note.height, note.theme)
     now = int(time.time())
 
     # Sanitize content before storing

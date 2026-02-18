@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>My Notes</title>
-    
+
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23FFD93D'><path d='M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z'/><path d='M14 2v6h6' fill='%23e6b800'/></svg>">
 
     <script src="https://cdn.tailwindcss.com"></script>
@@ -14,7 +14,7 @@
 
     <style>
         /* --- THEME SYSTEM --- */
-        :root { 
+        :root {
             --grid-size: 24px; --bg-color: #f8f1e7; --grid-dot: #cfc2b1; --text-main: #2c1810; --text-sub: rgba(44, 24, 16, 0.4);
             --glass-bg: rgba(255, 255, 255, 0.4); --glass-border: rgba(44, 24, 16, 0.1);
             --note-shadow-color: rgba(88, 54, 30, 0.12); --note-shadow: 8px 8px 0px var(--note-shadow-color); --lift-shadow: 20px 20px 0px var(--note-shadow-color);
@@ -25,19 +25,78 @@
             --note-shadow-color: rgba(0, 0, 0, 0.4); --note-shadow: 10px 10px 0px var(--note-shadow-color); --lift-shadow: 25px 25px 0px var(--note-shadow-color);
             --undo-bar: #ffffff;
         }
-        body { background-color: var(--bg-color); font-family: 'Inter', sans-serif; overflow: hidden; user-select: none; transition: background-color 0.4s ease; }
-        
-        #canvas-area { background-image: radial-gradient(var(--grid-dot) 1.5px, transparent 1.5px); background-size: var(--grid-size) var(--grid-size); position: relative; height: 100vh; width: 100%; transition: filter 1.2s ease; }
-        
-        .page-header { position: fixed; top: 24px; left: 24px; z-index: 2000; padding: 10px 24px; background: var(--glass-bg); backdrop-filter: blur(15px); border-radius: 15px; border: 2px solid var(--glass-border); font-family: 'Young Serif', serif; font-size: 1.3rem; color: var(--text-main); cursor: pointer; box-shadow: 4px 4px 0px var(--note-shadow-color); transition: all 0.3s ease; }
-        
+
+        /* --- LAYER 1: Grid background on body (always full screen, never transforms) --- */
+        body {
+            margin: 0;
+            background-color: var(--bg-color);
+            font-family: 'Inter', sans-serif;
+            overflow: hidden;
+            user-select: none;
+            transition: background-color 0.6s ease;
+            background-image: radial-gradient(var(--grid-dot) 1.5px, transparent 1.5px);
+            background-size: var(--grid-size) var(--grid-size);
+        }
+        body.overview-mode { --bg-color: #e8e0d4; --grid-dot: #c4b8a8; }
+        body.dark.overview-mode { --bg-color: #2a2a2a; --grid-dot: #404040; }
+
+        /* --- LAYER 2: Viewport (fixed full screen, captures events, clips content) --- */
+        #viewport {
+            position: fixed;
+            inset: 0;
+            overflow: hidden;
+        }
+
+        /* --- LAYER 2b: World (infinite plane inside viewport, gets transformed) --- */
+        #world {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 0;
+            height: 0;
+            transform-origin: 0 0;
+        }
+
+        /* --- LAYER 3: Fixed UI (never transforms) --- */
+        .theme-toggle { position: fixed; top: 24px; left: 24px; z-index: 2000; width: 48px; height: 48px; background: var(--glass-bg); backdrop-filter: blur(15px); border-radius: 50%; border: 2px solid var(--glass-border); cursor: pointer; box-shadow: 4px 4px 0px var(--note-shadow-color); transition: all 0.3s ease; display: flex; align-items: center; justify-content: center; color: var(--text-main); }
+        .theme-toggle:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0px var(--note-shadow-color); }
+        .theme-toggle svg { transition: transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        .theme-toggle.spinning svg { transform: rotate(360deg); }
+        .theme-toggle .sun-icon { display: none; }
+        .theme-toggle .moon-icon { display: block; }
+        body.dark .theme-toggle .sun-icon { display: block; }
+        body.dark .theme-toggle .moon-icon { display: none; }
+        /* --- TOOLBAR --- */
+        .toolbar { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); z-index: 2000; display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--glass-bg); backdrop-filter: blur(25px); border-radius: 60px; border: 2px solid var(--glass-border); box-shadow: 6px 6px 0px var(--note-shadow-color); transition: transform 1.4s cubic-bezier(0.2, 0, 0, 1), bottom 1.4s cubic-bezier(0.2, 0, 0, 1), box-shadow 1.4s cubic-bezier(0.2, 0, 0, 1), background-color 0.4s ease, gap 0.4s ease; }
+        body.overview-mode .toolbar { gap: 0; }
+        body.is-empty .toolbar { bottom: 50%; transform: translate(-50%, 50%) scale(1.4); box-shadow: 8px 8px 0px var(--note-shadow-color); }
+        .toolbar-btn { flex-shrink: 0; background: #fff; padding: 10px 20px; border-radius: 40px; font-weight: 700; cursor: pointer; color: #111; display: flex; align-items: center; justify-content: center; gap: 8px; border: 2px solid rgba(0,0,0,0.05); transition: all 0.3s ease; font-family: 'Inter', sans-serif; font-size: 0.9rem; }
+        .toolbar-btn:hover { transform: translate(-1px, -1px); box-shadow: 3px 3px 0px rgba(0,0,0,0.1); }
+        .toolbar-btn-icon { padding: 10px 14px; position: relative; min-width: 44px; overflow: hidden; gap: 0; }
+        .toolbar-btn-icon .reset-icon { display: block; transition: opacity 0.3s ease, transform 0.3s ease; }
+        .toolbar-btn-icon .overview-text { max-width: 0; opacity: 0; overflow: hidden; white-space: nowrap; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.05em; transition: max-width 0.4s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s ease, margin 0.4s ease; margin-left: 0; }
+        body.overview-mode .toolbar-btn-icon { background: var(--text-main); border-color: var(--text-main); color: #fff; }
+        body.overview-mode .toolbar-btn-icon .reset-icon { opacity: 0; transform: scale(0); position: absolute; }
+        body.overview-mode .toolbar-btn-icon .overview-text { max-width: 160px; opacity: 1; }
+        .toolbar-divider { width: 2px; height: 24px; background: var(--glass-border); border-radius: 1px; flex-shrink: 0; transition: opacity 0.4s ease, max-width 0.4s ease; overflow: hidden; }
+        body.overview-mode .toolbar-divider { opacity: 0; max-width: 0; }
+        .toolbar-btn-new { transition: all 0.3s ease, max-width 0.4s ease, opacity 0.3s ease, padding 0.4s ease; overflow: hidden; max-width: 200px; }
+        body.overview-mode .toolbar-btn-new { max-width: 0; opacity: 0; padding: 0; border-width: 0; }
+        body.overview-mode .note-indicator { opacity: 0 !important; pointer-events: none; }
+
+        /* --- OVERVIEW BLUR TRANSITION --- */
+        .overview-blur-overlay { position: fixed; inset: 0; z-index: 1998; pointer-events: none; backdrop-filter: blur(0px); transition: none; opacity: 0; }
+        .overview-blur-overlay.active { opacity: 1; }
+
         /* --- NOTE CARD --- */
         .note-card { position: absolute; border-radius: 1.8rem; box-shadow: var(--note-shadow); display: flex; flex-direction: column; border: 3px solid rgba(0, 0, 0, 0.08); min-width: 320px; min-height: 260px; background: #fff; transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.4s ease, left 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275), top 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); animation: initSpawn 0.5s ease-out forwards; overflow: visible; }
         .note-inner-wrap { display: flex; flex-direction: column; flex: 1; width: 100%; height: 100%; transition: filter 0.5s ease, opacity 0.5s ease; border-radius: 1.8rem; overflow: hidden; position: relative; }
-        
+
         @keyframes initSpawn { 0% { opacity: 0; transform: scale(0.9) translateY(10px); } 100% { opacity: 1; transform: scale(1) translateY(0); } }
         .note-card.dragging { z-index: 1000 !important; box-shadow: var(--lift-shadow); transform: scale(1.04) translate(-8px, -8px) !important; transition: left 0s, top 0s !important; cursor: grabbing; }
         .note-card.ghosting .note-inner-wrap { filter: grayscale(1) blur(10px); opacity: 0.15; pointer-events: none; }
+        body.overview-mode .note-card .note-inner-wrap { pointer-events: none; }
+        body.overview-mode .note-card { cursor: pointer; }
 
         /* --- TYPOGRAPHY --- */
         [contenteditable]:empty:before { content: attr(data-placeholder); color: var(--text-sub); font-style: italic; opacity: 0.5; pointer-events: none; position: absolute; }
@@ -46,20 +105,13 @@
 
         .note-title { font-family: 'Young Serif', serif; font-size: 1.25rem; outline: none; white-space: nowrap; overflow: hidden; color: #1a1a1a; flex: 1; margin-right: 10px; cursor: text; }
         .note-content { flex: 1; padding: 1.25rem 1.5rem; font-size: 1.05rem; overflow-y: auto; color: #333; line-height: 1.7; outline: none; }
-        
+
         body.dark .note-title, body.dark .note-content { color: #111 !important; }
 
         .save-status { font-family: 'Courier New', Courier, monospace; font-size: 0.65rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: rgba(0,0,0,0.3); }
-        
-        /* LOCKED HORIZONTAL FOOTER TOOLS */
-        .footer-tools { 
-            display: flex !important; 
-            flex-direction: row !important; 
-            gap: 8px; 
-            align-items: center; 
-            flex-shrink: 0;
-        }
-        
+
+        .footer-tools { display: flex !important; flex-direction: row !important; gap: 8px; align-items: center; flex-shrink: 0; }
+
         .tool-btn, .delete-btn { width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,0.4); border: 2px solid rgba(0,0,0,0.08); cursor: pointer; transition: 0.3s; color: rgba(0,0,0,0.4); flex-shrink: 0; }
         .tool-btn:hover { background: #fff; transform: translate(-2px, -2px); color: #000; box-shadow: 4px 4px 0px rgba(0,0,0,0.1); }
         .delete-btn { border-color: rgba(239, 68, 68, 0.1); }
@@ -90,28 +142,71 @@
         body.is-empty #empty-overlay { opacity: 1; visibility: visible; }
         body.dark #empty-overlay { background: rgba(0, 0, 0, 0.2); }
 
-        .fab-container { position: fixed; z-index: 2000; display: flex; align-items: center; justify-content: center; padding: 10px; background: var(--glass-bg); backdrop-filter: blur(25px); border-radius: 60px; border: 2px solid var(--glass-border); box-shadow: 8px 8px 0px var(--note-shadow-color); left: 50%; top: 50%; transform: translate(-50%, -50%) scale(1.4); transition: transform 1.4s cubic-bezier(0.2, 0, 0, 1), box-shadow 1.4s cubic-bezier(0.2, 0, 0, 1), padding 1.2s ease, background-color 0.4s ease; }
-        body:not(.is-empty) .fab-container { transform: translate(-50%, calc(50vh - 100px)) scale(1); padding: 8px; box-shadow: 6px 6px 0px var(--note-shadow-color); }
-        .fab-btn { flex-shrink: 0; background: #fff; padding: 14px 34px; border-radius: 40px; font-weight: 700; cursor: pointer; color: #111; display: flex; align-items: center; justify-content: center; gap: 10px; border: 2px solid rgba(0,0,0,0.05); transition: all 0.3s ease; }
-        
-        #canvas-label { overflow: hidden; white-space: nowrap; max-width: 200px; opacity: 1; transition: max-width 1.2s cubic-bezier(0.2, 0, 0, 1), opacity 0.8s ease, padding 1.2s; pointer-events: none; }
-        body.is-empty #canvas-label { max-width: 0; opacity: 0; padding: 0; margin: 0; }
 
         .resize-handle { position: absolute; bottom: 0; right: 0; width: 24px; height: 24px; cursor: nwse-resize; z-index: 20; }
+
+        /* --- EDGE BOUNDARY --- */
+        .edge-glow { position: fixed; z-index: 1999; pointer-events: none; opacity: 0; transition: opacity 0.3s ease; }
+        .edge-glow.visible { opacity: 1; }
+        .edge-glow-top { top: -16px; left: 0; right: 0; height: 20px; background: var(--glass-border); box-shadow: 0 8px 0px var(--note-shadow-color); }
+        .edge-glow-bottom { bottom: -16px; left: 0; right: 0; height: 20px; background: var(--glass-border); box-shadow: 0 -8px 0px var(--note-shadow-color); }
+        .edge-glow-left { top: 0; bottom: 0; left: -16px; width: 20px; background: var(--glass-border); box-shadow: 8px 0 0px var(--note-shadow-color); }
+        .edge-glow-right { top: 0; bottom: 0; right: -16px; width: 20px; background: var(--glass-border); box-shadow: -8px 0 0px var(--note-shadow-color); }
+
+        /* --- OFF-SCREEN NOTE INDICATORS --- */
+        .note-indicator { position: fixed; z-index: 1998; width: 28px; height: 36px; border-radius: 8px; opacity: 0; transition: opacity 0.35s ease, left 0.25s ease, top 0.25s ease; pointer-events: auto; cursor: pointer; box-shadow: 3px 3px 0px var(--note-shadow-color); border: 2px solid rgba(255,255,255,0.6); }
+        .note-indicator.visible { opacity: 0.85; }
+        .note-indicator:hover { opacity: 1; transform: translate(-1px, -1px); box-shadow: 4px 4px 0px var(--note-shadow-color); }
+        body.dark .note-indicator { border-color: rgba(255,255,255,0.3); }
+        .note-indicator.edge-top { border-bottom-left-radius: 8px; border-bottom-right-radius: 8px; border-top-left-radius: 0; border-top-right-radius: 0; }
+        .note-indicator.edge-bottom { border-top-left-radius: 8px; border-top-right-radius: 8px; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+        .note-indicator.edge-left { border-top-right-radius: 8px; border-bottom-right-radius: 8px; border-top-left-radius: 0; border-bottom-left-radius: 0; }
+        .note-indicator.edge-right { border-top-left-radius: 8px; border-bottom-left-radius: 8px; border-top-right-radius: 0; border-bottom-right-radius: 0; }
+
+        /* --- PANNING CURSOR --- */
+        body.is-panning, body.is-panning * { cursor: grabbing !important; }
+        body.is-space-ready { cursor: grab; }
     </style>
 </head>
 <body class="light is-empty">
-    
+
+    <!-- Layer 1: Grid is on body background -->
+
+    <!-- Layer 2: Viewport (always full screen, captures events) -->
+    <div id="viewport">
+        <div id="world">
+            <!-- Notes are appended here -->
+        </div>
+    </div>
+
+    <!-- Off-screen note indicators -->
+    <div id="note-indicators"></div>
+
+    <!-- Edge glow indicators -->
+    <div class="edge-glow edge-glow-top" id="glow-top"></div>
+    <div class="edge-glow edge-glow-bottom" id="glow-bottom"></div>
+    <div class="edge-glow edge-glow-left" id="glow-left"></div>
+    <div class="edge-glow edge-glow-right" id="glow-right"></div>
+
+    <!-- Overview blur transition overlay -->
+    <div class="overview-blur-overlay" id="overview-blur"></div>
+
+    <!-- Layer 3: Fixed UI (never transforms) -->
     <div id="empty-overlay"></div>
-    <header class="page-header" id="mode-toggle">My Notes</header>
-    <main id="canvas-area"></main>
-    
-    <div class="fab-container">
-        <button class="fab-btn" onclick="createNewNoteFromServer()">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+    <button class="theme-toggle" id="mode-toggle" title="Toggle theme">
+        <svg class="sun-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+        <svg class="moon-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+    </button>
+    <div class="toolbar">
+        <button class="toolbar-btn toolbar-btn-new" onclick="createNewNoteFromServer()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
             New Note
         </button>
-        <div id="canvas-label" class="px-5 text-xs font-bold tracking-widest uppercase" style="color: var(--text-sub)">v1.0</div>
+        <div class="toolbar-divider"></div>
+        <button id="reset-view" class="toolbar-btn toolbar-btn-icon" title="Overview">
+            <svg class="reset-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg>
+            <span class="overview-text">Overview Mode</span>
+        </button>
     </div>
 
     <script>
@@ -124,34 +219,541 @@
             bin: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="opacity:0.6"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>`
         };
 
-        const toggle = document.getElementById('mode-toggle');
-        toggle.addEventListener('click', () => { document.body.classList.toggle('dark'); localStorage.setItem('notes-theme', document.body.classList.contains('dark') ? 'dark' : 'light'); });
-        if(localStorage.getItem('notes-theme') === 'dark') document.body.classList.add('dark');
+        // =====================================================
+        // CANVAS: Viewport State
+        // =====================================================
+        const viewport = { x: 0, y: 0, zoom: 1 };
+        const MIN_ZOOM = 0.25;
+        const MAX_ZOOM = 1.0;
+        const GRID_SIZE = 24;
+        const WORLD_MIN = -10000;
+        const WORLD_MAX = 10000;
 
+        const viewportEl = document.getElementById('viewport');
+        const worldEl = document.getElementById('world');
+
+        function loadViewport() {
+            const saved = localStorage.getItem('notes-viewport');
+            if (saved) {
+                try {
+                    const p = JSON.parse(saved);
+                    viewport.x = p.x || 0;
+                    viewport.y = p.y || 0;
+                    viewport.zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, p.zoom || 1));
+                } catch (e) {}
+            }
+        }
+
+        function saveViewport() {
+            localStorage.setItem('notes-viewport', JSON.stringify(viewport));
+        }
+
+        let edgeGlowTimeout;
+
+        function clampViewport() {
+            const maxOffsetX = -WORLD_MIN * viewport.zoom;
+            const minOffsetX = window.innerWidth - WORLD_MAX * viewport.zoom;
+            const maxOffsetY = -WORLD_MIN * viewport.zoom;
+            const minOffsetY = window.innerHeight - WORLD_MAX * viewport.zoom;
+
+            const hitLeft = viewport.x >= maxOffsetX;
+            const hitRight = viewport.x <= minOffsetX;
+            const hitTop = viewport.y >= maxOffsetY;
+            const hitBottom = viewport.y <= minOffsetY;
+
+            viewport.x = Math.min(maxOffsetX, Math.max(minOffsetX, viewport.x));
+            viewport.y = Math.min(maxOffsetY, Math.max(minOffsetY, viewport.y));
+
+            // Show edge glows on contact
+            document.getElementById('glow-left').classList.toggle('visible', hitLeft);
+            document.getElementById('glow-right').classList.toggle('visible', hitRight);
+            document.getElementById('glow-top').classList.toggle('visible', hitTop);
+            document.getElementById('glow-bottom').classList.toggle('visible', hitBottom);
+
+            if (hitLeft || hitRight || hitTop || hitBottom) {
+                clearTimeout(edgeGlowTimeout);
+                edgeGlowTimeout = setTimeout(() => {
+                    document.querySelectorAll('.edge-glow').forEach(el => el.classList.remove('visible'));
+                }, 600);
+            }
+        }
+
+        function applyViewport() {
+            clampViewport();
+
+            // Transform the world layer
+            worldEl.style.transform = `translate(${viewport.x}px, ${viewport.y}px) scale(${viewport.zoom})`;
+
+            // Update grid on body to match
+            const scaledGrid = GRID_SIZE * viewport.zoom;
+            document.body.style.backgroundSize = `${scaledGrid}px ${scaledGrid}px`;
+            document.body.style.backgroundPosition = `${viewport.x % scaledGrid}px ${viewport.y % scaledGrid}px`;
+
+            updateNoteIndicators();
+        }
+
+        // =====================================================
+        // OFF-SCREEN NOTE INDICATORS
+        // =====================================================
+        const THEME_COLORS = { 'theme-sun': '#FFD93D', 'theme-coral': '#FF6B6B', 'theme-sky': '#6BCB77', 'theme-sea': '#4D96FF', 'theme-lavender': '#B983FF', 'theme-sunset': '#FF8C32' };
+        const indicatorContainer = document.getElementById('note-indicators');
+        const activeIndicators = new Map(); // noteId → element
+
+        function worldToScreen(wx, wy) {
+            return { x: wx * viewport.zoom + viewport.x, y: wy * viewport.zoom + viewport.y };
+        }
+
+        function getNoteColor(note) {
+            const bg = note.style.backgroundColor;
+            if (bg) return bg;
+            const theme = Array.from(note.classList).find(c => c.startsWith('theme-'));
+            return THEME_COLORS[theme] || '#FFD93D';
+        }
+
+        function updateNoteIndicators() {
+            const notes = document.querySelectorAll('.note-card:not(.ghosting)');
+            const iw = 28, ih = 36; // indicator size
+            const peek = 18; // how much peeks into screen
+            const pad = 12; // padding along the edge
+            const minGap = 4; // minimum gap between stacked indicators
+            const vw = window.innerWidth;
+            const vh = window.innerHeight;
+            const seen = new Set();
+            const positioned = []; // collect {edge, pos, indicator} for overlap resolution
+
+            notes.forEach(note => {
+                const id = note.dataset.id;
+                seen.add(id);
+
+                const wx = parseFloat(note.style.left) || 0;
+                const wy = parseFloat(note.style.top) || 0;
+                const ww = parseFloat(note.style.width) || 320;
+                const wh = parseFloat(note.style.height) || 260;
+
+                // Note center in screen coords
+                const center = worldToScreen(wx + ww / 2, wy + wh / 2);
+                const tl = worldToScreen(wx, wy);
+                const br = worldToScreen(wx + ww, wy + wh);
+
+                const isOffScreen = br.x < 0 || tl.x > vw || br.y < 0 || tl.y > vh;
+
+                let indicator = activeIndicators.get(id);
+
+                if (!isOffScreen) {
+                    if (indicator) {
+                        indicator.dataset.removed = '1';
+                        indicator.classList.remove('visible');
+                        setTimeout(() => indicator.remove(), 350);
+                        activeIndicators.delete(id);
+                    }
+                    return;
+                }
+
+                if (!indicator) {
+                    indicator = document.createElement('div');
+                    indicator.className = 'note-indicator';
+                    indicator.addEventListener('click', () => {
+                        const border = 160;
+                        const zoomX = (vw - border) / ww;
+                        const zoomY = (vh - border) / wh;
+                        const idealZoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, Math.min(zoomX, zoomY)));
+                        const tx = vw / 2 - (wx + ww / 2) * idealZoom;
+                        const ty = vh / 2 - (wy + wh / 2) * idealZoom;
+                        animatePanTo(tx, ty, idealZoom);
+                    });
+                    indicatorContainer.appendChild(indicator);
+                    activeIndicators.set(id, indicator);
+                }
+
+                indicator.style.backgroundColor = getNoteColor(note);
+
+                // Determine which edge to stick to
+                const offLeft = center.x < 0;
+                const offRight = center.x > vw;
+                const offTop = center.y < 0;
+                const offBottom = center.y > vh;
+
+                indicator.classList.remove('edge-top', 'edge-bottom', 'edge-left', 'edge-right');
+
+                let edge, pos;
+                if (offLeft && (!offTop && !offBottom || Math.abs(center.x) > Math.abs(center.y < 0 ? center.y : center.y - vh))) {
+                    edge = 'left'; pos = center.y;
+                } else if (offRight && (!offTop && !offBottom || Math.abs(center.x - vw) > Math.abs(center.y < 0 ? center.y : center.y - vh))) {
+                    edge = 'right'; pos = center.y;
+                } else if (offTop) {
+                    edge = 'top'; pos = center.x;
+                } else {
+                    edge = 'bottom'; pos = center.x;
+                }
+
+                indicator.classList.add('edge-' + edge);
+                positioned.push({ edge, pos, indicator });
+            });
+
+            // Resolve overlaps per edge
+            const edges = { top: [], bottom: [], left: [], right: [] };
+            positioned.forEach(p => edges[p.edge].push(p));
+
+            for (const edge of Object.keys(edges)) {
+                const group = edges[edge];
+                if (group.length === 0) continue;
+                group.sort((a, b) => a.pos - b.pos);
+
+                const isHorizontal = (edge === 'top' || edge === 'bottom');
+                const size = isHorizontal ? iw : ih;
+                const maxPos = isHorizontal ? vw : vh;
+                const step = size + minGap;
+
+                // Start each indicator at its note's center, clamped to screen
+                const positions = group.map(p => Math.max(pad, Math.min(maxPos - pad - size, p.pos - size / 2)));
+
+                // Forward pass: push apart if overlapping
+                for (let i = 1; i < positions.length; i++) {
+                    if (positions[i] < positions[i - 1] + step) {
+                        positions[i] = positions[i - 1] + step;
+                    }
+                }
+                // Backward pass: if last overflows, push back while staying in bounds
+                for (let i = positions.length - 1; i >= 0; i--) {
+                    positions[i] = Math.min(positions[i], maxPos - pad - size);
+                    if (i < positions.length - 1 && positions[i] + step > positions[i + 1]) {
+                        positions[i] = positions[i + 1] - step;
+                    }
+                    positions[i] = Math.max(pad, positions[i]);
+                }
+
+                group.forEach((p, i) => {
+                    let x, y;
+                    if (edge === 'left') { x = -(iw - peek); y = positions[i]; }
+                    else if (edge === 'right') { x = vw - peek; y = positions[i]; }
+                    else if (edge === 'top') { x = positions[i]; y = -(ih - peek); }
+                    else { x = positions[i]; y = vh - peek; }
+
+                    p.indicator.style.left = x + 'px';
+                    p.indicator.style.top = y + 'px';
+                    if (!p.indicator.dataset.removed) p.indicator.classList.add('visible');
+                });
+            }
+
+            // Remove indicators for deleted notes
+            activeIndicators.forEach((el, id) => {
+                if (!seen.has(id)) {
+                    el.dataset.removed = '1';
+                    el.classList.remove('visible');
+                    setTimeout(() => el.remove(), 350);
+                    activeIndicators.delete(id);
+                }
+            });
+        }
+
+        function screenToWorld(sx, sy) {
+            return {
+                x: (sx - viewport.x) / viewport.zoom,
+                y: (sy - viewport.y) / viewport.zoom
+            };
+        }
+
+        let panAnimationId = null;
+
+        function animatePanTo(targetX, targetY, targetZoom, duration = 600) {
+            if (panAnimationId) cancelAnimationFrame(panAnimationId);
+            const startX = viewport.x, startY = viewport.y, startZoom = viewport.zoom;
+            if (targetZoom === undefined) targetZoom = startZoom;
+            targetZoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, targetZoom));
+            const startTime = performance.now();
+
+            function step(now) {
+                const t = Math.min(1, (now - startTime) / duration);
+                const ease = 1 - Math.pow(1 - t, 3);
+                viewport.x = startX + (targetX - startX) * ease;
+                viewport.y = startY + (targetY - startY) * ease;
+                viewport.zoom = startZoom + (targetZoom - startZoom) * ease;
+                applyViewport();
+                if (t < 1) {
+                    panAnimationId = requestAnimationFrame(step);
+                } else {
+                    panAnimationId = null;
+                    saveViewport();
+                }
+            }
+            panAnimationId = requestAnimationFrame(step);
+        }
+
+        let isOverview = false;
+
+        function toggleOverview() {
+            const notes = document.querySelectorAll('.note-card:not(.ghosting)');
+            if (notes.length === 0) return;
+
+            if (isOverview) {
+                exitOverview();
+                // If zoom is too close to min, bump up so the change is noticeable
+                if (viewport.zoom < MIN_ZOOM + 0.05) {
+                    const vw = window.innerWidth, vh = window.innerHeight;
+                    const cx = (vw / 2 - viewport.x) / viewport.zoom;
+                    const cy = (vh / 2 - viewport.y) / viewport.zoom;
+                    const tz = 0.5;
+                    animatePanTo(vw / 2 - cx * tz, vh / 2 - cy * tz, tz);
+                }
+                return;
+            }
+
+            // Compute bounding box of all notes in world coords
+            let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+            notes.forEach(note => {
+                const nx = parseFloat(note.style.left) || 0;
+                const ny = parseFloat(note.style.top) || 0;
+                const nw = parseFloat(note.style.width) || 320;
+                const nh = parseFloat(note.style.height) || 260;
+                minX = Math.min(minX, nx);
+                minY = Math.min(minY, ny);
+                maxX = Math.max(maxX, nx + nw);
+                maxY = Math.max(maxY, ny + nh);
+            });
+
+            const padding = 120;
+            const bw = maxX - minX;
+            const bh = maxY - minY;
+            const vw = window.innerWidth;
+            const vh = window.innerHeight;
+
+            const zoomX = (vw - padding * 2) / bw;
+            const zoomY = (vh - padding * 2) / bh;
+            const targetZoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, Math.min(zoomX, zoomY)));
+
+            const centerX = (minX + maxX) / 2;
+            const centerY = (minY + maxY) / 2;
+            const tx = vw / 2 - centerX * targetZoom;
+            const ty = vh / 2 - centerY * targetZoom;
+
+            enterOverview();
+            animatePanTo(tx, ty, targetZoom);
+        }
+
+        // =====================================================
+        // PANNING (click-drag on empty space, middle-mouse, space+drag)
+        // =====================================================
+        let isPanning = false;
+        let panStartX, panStartY, panStartVX, panStartVY;
+        let isSpacePressed = false;
+
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'Space' && !e.repeat && !isEditing()) {
+                isSpacePressed = true;
+                document.body.classList.add('is-space-ready');
+                e.preventDefault();
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            if (e.code === 'Space') {
+                isSpacePressed = false;
+                document.body.classList.remove('is-space-ready');
+            }
+        });
+
+        function isEditing() {
+            const el = document.activeElement;
+            return el && (el.isContentEditable || el.tagName === 'INPUT' || el.tagName === 'TEXTAREA');
+        }
+
+        function isUIElement(target) {
+            return target.closest('.toolbar') || target.closest('.theme-toggle');
+        }
+
+        viewportEl.addEventListener('mousedown', (e) => {
+            // In overview mode, clicking a note zooms into it
+            if (isOverview && e.button === 0) {
+                const noteCard = e.target.closest('.note-card');
+                if (noteCard && !noteCard.classList.contains('ghosting')) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const wx = parseFloat(noteCard.style.left) || 0;
+                    const wy = parseFloat(noteCard.style.top) || 0;
+                    const ww = parseFloat(noteCard.style.width) || 320;
+                    const wh = parseFloat(noteCard.style.height) || 260;
+                    const vw = window.innerWidth, vh = window.innerHeight;
+                    const border = 160;
+                    const idealZoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, Math.min((vw - border) / ww, (vh - border) / wh)));
+                    const tx = vw / 2 - (wx + ww / 2) * idealZoom;
+                    const ty = vh / 2 - (wy + wh / 2) * idealZoom;
+                    exitOverview();
+                    animatePanTo(tx, ty, idealZoom);
+                    // Focus the note title after animation completes
+                    setTimeout(() => noteCard.querySelector('.note-title')?.focus(), 650);
+                    return;
+                }
+            }
+
+            // Middle-mouse always pans
+            if (e.button === 1) {
+                beginPan(e);
+                return;
+            }
+
+            // Space + left-click pans
+            if (e.button === 0 && isSpacePressed) {
+                beginPan(e);
+                return;
+            }
+
+            // Left-click on empty viewport (not on a note or UI) pans
+            if (e.button === 0 && !e.target.closest('.note-card') && !isUIElement(e.target)) {
+                beginPan(e);
+            }
+        });
+
+        function beginPan(e) {
+            isPanning = true;
+            panStartX = e.clientX;
+            panStartY = e.clientY;
+            panStartVX = viewport.x;
+            panStartVY = viewport.y;
+            document.body.classList.add('is-panning');
+            e.preventDefault();
+        }
+
+        document.addEventListener('mousemove', (e) => {
+            if (!isPanning) return;
+            viewport.x = panStartVX + (e.clientX - panStartX);
+            viewport.y = panStartVY + (e.clientY - panStartY);
+            applyViewport();
+        });
+
+        document.addEventListener('mouseup', () => {
+            if (isPanning) {
+                isPanning = false;
+                document.body.classList.remove('is-panning');
+                saveViewport();
+            }
+        });
+
+        // Prevent middle-mouse default behavior
+        viewportEl.addEventListener('mousedown', (e) => { if (e.button === 1) e.preventDefault(); });
+
+        // =====================================================
+        // ZOOMING (scroll wheel, zoom toward cursor)
+        // =====================================================
+        function enterOverview() {
+            if (!isOverview) {
+                isOverview = true;
+                document.body.classList.add('overview-mode');
+            }
+        }
+
+        function exitOverview() {
+            if (isOverview) {
+                isOverview = false; document.body.classList.remove('overview-mode');
+            }
+        }
+
+        // Blur-to-sharp transition when entering overview
+        function playBlurTransition() {
+            const overlay = document.getElementById('overview-blur');
+            let blurAnimId;
+            const duration = 400;
+            const maxBlur = 8;
+            const startTime = performance.now();
+            overlay.classList.add('active');
+
+            function step(now) {
+                const t = Math.min(1, (now - startTime) / duration);
+                // Blur peaks at ~30% then sharpens
+                const curve = t < 0.3 ? t / 0.3 : 1 - (t - 0.3) / 0.7;
+                overlay.style.backdropFilter = `blur(${curve * maxBlur}px)`;
+                if (t < 1) {
+                    blurAnimId = requestAnimationFrame(step);
+                } else {
+                    overlay.style.backdropFilter = 'blur(0px)';
+                    overlay.classList.remove('active');
+                }
+            }
+            blurAnimId = requestAnimationFrame(step);
+        }
+
+        viewportEl.addEventListener('wheel', (e) => {
+            e.preventDefault();
+
+            const mouseX = e.clientX;
+            const mouseY = e.clientY;
+
+            // World position under cursor before zoom
+            const worldBefore = screenToWorld(mouseX, mouseY);
+
+            // Apply zoom delta
+            const delta = e.deltaY > 0 ? -0.03 : 0.03;
+            const prevZoom = viewport.zoom;
+            viewport.zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, viewport.zoom + delta));
+
+            // Adjust offset so the world point under cursor stays fixed
+            viewport.x = mouseX - worldBefore.x * viewport.zoom;
+            viewport.y = mouseY - worldBefore.y * viewport.zoom;
+
+            applyViewport();
+            saveViewport();
+            showZoomLevel();
+
+            // Crossed the barrier — enter overview with blur transition
+            if (viewport.zoom <= MIN_ZOOM && prevZoom > MIN_ZOOM) {
+                enterOverview();
+                playBlurTransition();
+            } else if (viewport.zoom > MIN_ZOOM && isOverview) {
+                exitOverview();
+            }
+        }, { passive: false });
+
+        // =====================================================
+        // THEME TOGGLE & RESET
+        // =====================================================
+        const toggle = document.getElementById('mode-toggle');
+        toggle.addEventListener('click', () => {
+            toggle.classList.add('spinning');
+            setTimeout(() => {
+                document.body.classList.toggle('dark');
+                localStorage.setItem('notes-theme', document.body.classList.contains('dark') ? 'dark' : 'light');
+            }, 150);
+            setTimeout(() => toggle.classList.remove('spinning'), 500);
+        });
+        if (localStorage.getItem('notes-theme') === 'dark') document.body.classList.add('dark');
+
+        document.getElementById('reset-view').addEventListener('click', toggleOverview);
+
+        // =====================================================
+        // NOTES: State & Helpers
+        // =====================================================
         function checkEmptyState() {
             const activeNotes = document.querySelectorAll('.note-card:not(.ghosting)').length;
             if (activeNotes === 0) {
                 setTimeout(() => {
-                    const finalCount = document.querySelectorAll('.note-card').length;
-                    if (finalCount === 0) document.body.classList.add('is-empty');
+                    if (document.querySelectorAll('.note-card').length === 0) document.body.classList.add('is-empty');
                 }, 400);
             } else {
                 document.body.classList.remove('is-empty');
             }
+            updateNoteIndicators();
         }
 
         function findEmptySpot(width, height) {
             const buffer = 15;
-            const canvasWidth = window.innerWidth;
-            const canvasHeight = window.innerHeight;
+            const tl = screenToWorld(0, 0);
+            const br = screenToWorld(window.innerWidth, window.innerHeight);
+
             const notes = Array.from(document.querySelectorAll('.note-card:not(.ghosting)'));
-            const obstacles = notes.map(note => ({ left: parseInt(note.style.left) - buffer, right: parseInt(note.style.left) + note.offsetWidth + buffer, top: parseInt(note.style.top) - buffer, bottom: parseInt(note.style.top) + note.offsetHeight + buffer }));
+            const obstacles = notes.map(note => ({
+                left: parseInt(note.style.left) - buffer,
+                right: parseInt(note.style.left) + parseInt(note.style.width) + buffer,
+                top: parseInt(note.style.top) - buffer,
+                bottom: parseInt(note.style.top) + parseInt(note.style.height) + buffer
+            }));
+
             for (let i = 0; i < 100; i++) {
-                const x = Math.floor(Math.random() * (canvasWidth - width - 100)) + 50;
-                const y = Math.floor(Math.random() * (canvasHeight - height - 150)) + 80;
-                if (!obstacles.some(obs => x < obs.right && (x + width) > obs.left && y < obs.bottom && (y + height) > obs.top)) return { x: Math.round(x), y: Math.round(y) };
+                const x = Math.floor(Math.random() * (br.x - tl.x - width - 100)) + tl.x + 50;
+                const y = Math.floor(Math.random() * (br.y - tl.y - height - 150)) + tl.y + 80;
+                if (!obstacles.some(obs => x < obs.right && (x + width) > obs.left && y < obs.bottom && (y + height) > obs.top)) {
+                    return { x: Math.round(x), y: Math.round(y) };
+                }
             }
-            return { x: Math.round(Math.random() * (canvasWidth - width - 100) + 50), y: Math.round(Math.random() * (canvasHeight - height - 150) + 80) };
+            return { x: Math.round((tl.x + br.x) / 2 - width / 2), y: Math.round((tl.y + br.y) / 2 - height / 2) };
         }
 
         function formatTime(unix) {
@@ -160,11 +762,14 @@
             return `Stamped ${date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
         }
 
+        // =====================================================
+        // NOTES: CRUD
+        // =====================================================
         async function fetchNotes() {
-            try { 
-                const res = await fetch('/api/notes'); 
-                const data = await res.json(); 
-                data.forEach(n => renderNote(n)); 
+            try {
+                const res = await fetch('/api/notes');
+                const data = await res.json();
+                data.forEach(n => renderNote(n));
                 checkEmptyState();
             } catch (e) { checkEmptyState(); }
         }
@@ -175,10 +780,10 @@
             const payload = { title: "", content: "", x: spot.x, y: spot.y, width: w, height: h, theme: THEMES[Math.floor(Math.random() * THEMES.length)] };
             document.body.classList.remove('is-empty');
             const res = await fetch('/api/notes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-            if (res.ok) { 
-                const data = await res.json(); 
-                const noteEl = renderNote(data); 
-                setTimeout(() => noteEl.querySelector('.note-title').focus(), 100); 
+            if (res.ok) {
+                const data = await res.json();
+                const noteEl = renderNote(data);
+                setTimeout(() => noteEl.querySelector('.note-title').focus(), 100);
             }
         }
 
@@ -186,17 +791,18 @@
             const note = document.createElement('div');
             note.dataset.id = data.id;
             note.dataset.updatedAt = data.updated_at;
-            if (data.theme && data.theme.startsWith('#')) { note.className = `note-card`; note.style.backgroundColor = data.theme; }
+            if (data.theme && data.theme.startsWith('#')) { note.className = 'note-card'; note.style.backgroundColor = data.theme; }
             else { note.className = `note-card ${data.theme || 'theme-sun'}`; }
-            note.style.left = data.x + 'px'; note.style.top = data.y + 'px';
-            note.style.width = data.width + 'px'; note.style.height = data.height + 'px';
+            note.style.left = data.x + 'px';
+            note.style.top = data.y + 'px';
+            note.style.width = data.width + 'px';
+            note.style.height = data.height + 'px';
 
-            // Sanitize content with DOMPurify (defense-in-depth)
-            const sanitizedTitle = DOMPurify.sanitize(data.title || '', {ALLOWED_TAGS: []});
+            const sanitizedTitle = DOMPurify.sanitize(data.title || '', { ALLOWED_TAGS: [] });
             const sanitizedContent = DOMPurify.sanitize(data.content || '', {
                 ALLOWED_TAGS: ['span', 'br'],
                 ALLOWED_ATTR: ['class'],
-                ALLOWED_CLASSES: {'span': ['hl-marker']}
+                ALLOWED_CLASSES: { 'span': ['hl-marker'] }
             });
 
             note.innerHTML = `
@@ -222,11 +828,14 @@
             `;
 
             attachEvents(note);
-            document.getElementById('canvas-area').appendChild(note);
+            worldEl.appendChild(note);
             checkEmptyState();
             return note;
         }
 
+        // =====================================================
+        // NOTES: Event Attachment
+        // =====================================================
         function attachEvents(note) {
             const id = note.dataset.id;
             let saveTimeout;
@@ -234,20 +843,23 @@
 
             const autoSave = () => { clearTimeout(saveTimeout); saveTimeout = setTimeout(() => updateNoteInDB(id, note), 1000); };
             note.addEventListener('mousedown', () => note.style.zIndex = ++maxZIndex);
-            
+
+            // Highlighter
             const hl = note.querySelector('.hl-trigger');
             if (hl) hl.addEventListener('mousedown', (e) => {
-                e.preventDefault(); const selection = window.getSelection();
+                e.preventDefault();
+                const selection = window.getSelection();
                 if (!selection.rangeCount) return;
                 const range = selection.getRangeAt(0);
                 let hlSpan = selection.anchorNode.parentElement.closest('.hl-marker');
                 if (hlSpan) { const textNode = document.createTextNode(hlSpan.innerText); hlSpan.replaceWith(textNode); autoSave(); }
-                else if (range.toString().length > 0) { const span = document.createElement('span'); span.className = 'hl-marker'; try { range.surroundContents(span); autoSave(); } catch(err) {} }
+                else if (range.toString().length > 0) { const span = document.createElement('span'); span.className = 'hl-marker'; try { range.surroundContents(span); autoSave(); } catch (err) {} }
             });
 
             note.querySelector('.note-title').addEventListener('input', autoSave);
             note.querySelector('.note-content').addEventListener('input', autoSave);
-            
+
+            // Color picker
             const colorTrigger = note.querySelector('.color-trigger');
             const popup = note.querySelector('.color-popup');
             if (colorTrigger && popup) {
@@ -276,6 +888,7 @@
                 }
             });
 
+            // Delete with undo
             const del = note.querySelector('.delete-btn');
             if (del) del.addEventListener('click', () => {
                 note.classList.add('ghosting');
@@ -284,7 +897,7 @@
                 overlay.innerHTML = `${ICONS.bin}<button class="undo-btn-small">Undo</button><div class="undo-mini-progress"><div class="undo-mini-bar"></div></div>`;
                 note.appendChild(overlay);
                 const bar = overlay.querySelector('.undo-mini-bar');
-                setTimeout(() => { if(bar) { bar.style.transition = 'none'; bar.style.transform = 'scaleX(1)'; void bar.offsetWidth; bar.style.transition = 'transform 5s linear'; bar.style.transform = 'scaleX(0)'; } }, 50);
+                setTimeout(() => { if (bar) { bar.style.transition = 'none'; bar.style.transform = 'scaleX(1)'; void bar.offsetWidth; bar.style.transition = 'transform 5s linear'; bar.style.transform = 'scaleX(0)'; } }, 50);
 
                 overlay.querySelector('.undo-btn-small').addEventListener('click', (e) => {
                     e.stopPropagation();
@@ -301,24 +914,34 @@
                 }, 5000);
             });
 
+            // Drag via header
             const header = note.querySelector('.note-header');
             const title = note.querySelector('.note-title');
             if (header) header.addEventListener('mousedown', e => {
                 if (e.target.closest('.delete-btn') || note.classList.contains('ghosting')) return;
                 if (e.target === title && document.activeElement === title) return;
-                e.preventDefault(); 
+                if (isSpacePressed) return; // let pan take priority
+                e.preventDefault();
+                e.stopPropagation();
                 startAction(e, note, 'drag');
             });
 
+            // Resize
             const resizer = note.querySelector('.resize-handle');
             if (resizer) resizer.addEventListener('mousedown', e => {
-                e.preventDefault(); e.stopPropagation();
+                if (isSpacePressed) return;
+                e.preventDefault();
+                e.stopPropagation();
                 startAction(e, note, 'resize');
             });
 
+            // Stop clicks in contenteditable from triggering pan
             note.querySelectorAll('[contenteditable]').forEach(el => el.addEventListener('mousedown', e => e.stopPropagation()));
         }
 
+        // =====================================================
+        // NOTES: Save to DB
+        // =====================================================
         async function updateNoteInDB(id, el) {
             if (!id || id === "undefined" || el.classList.contains('ghosting')) return;
             let themeValue = Array.from(el.classList).find(c => c.startsWith('theme-'));
@@ -329,30 +952,60 @@
                     themeValue = "#" + parts.map(x => parseInt(x).toString(16).padStart(2, '0')).join('');
                 } else { themeValue = bg || "theme-sun"; }
             }
-            const payload = { title: el.querySelector('.note-title').innerText, content: el.querySelector('.note-content').innerHTML, x: Math.round(parseFloat(el.style.left)), y: Math.round(parseFloat(el.style.top)), width: Math.round(el.offsetWidth), height: Math.round(el.offsetHeight), theme: themeValue };
+
+            const payload = {
+                title: el.querySelector('.note-title').innerText,
+                content: el.querySelector('.note-content').innerHTML,
+                x: Math.round(parseFloat(el.style.left) || 0),
+                y: Math.round(parseFloat(el.style.top) || 0),
+                width: Math.round(parseFloat(el.style.width) || 320),
+                height: Math.round(parseFloat(el.style.height) || 260),
+                theme: themeValue
+            };
+
             const res = await fetch(`/api/notes/${id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-            if (res.ok) { const data = await res.json(); el.dataset.updatedAt = data.updated_at; el.querySelector('.save-status').innerText = formatTime(data.updated_at); }
+            if (res.ok) {
+                const data = await res.json();
+                el.dataset.updatedAt = data.updated_at;
+                el.querySelector('.save-status').innerText = formatTime(data.updated_at);
+            }
         }
 
+        // =====================================================
+        // NOTES: Drag & Resize (world-coordinate aware)
+        // =====================================================
         let currentActive = null, actionType = null, startX, startY, initL, initT, initW, initH;
+
         function startAction(e, note, type) {
-            currentActive = note; actionType = type;
-            startX = e.clientX; startY = e.clientY;
-            initL = note.offsetLeft; initT = note.offsetTop;
-            initW = note.offsetWidth; initH = note.offsetHeight;
+            currentActive = note;
+            actionType = type;
+            startX = e.clientX;
+            startY = e.clientY;
+            initL = parseFloat(note.style.left) || 0;
+            initT = parseFloat(note.style.top) || 0;
+            initW = parseFloat(note.style.width) || 320;
+            initH = parseFloat(note.style.height) || 260;
             if (type === 'drag') currentActive.classList.add('dragging');
         }
 
         window.addEventListener('mousemove', e => {
             if (!currentActive) return;
-            const dx = e.clientX - startX, dy = e.clientY - startY;
-            if (actionType === 'drag') { 
-                currentActive.style.left = Math.round(initL + dx) + 'px'; 
-                currentActive.style.top = Math.round(initT + dy) + 'px'; 
-            }
-            else if (actionType === 'resize') { 
-                currentActive.style.width = Math.max(320, initW + dx) + 'px'; 
-                currentActive.style.height = Math.max(260, initH + dy) + 'px'; 
+            // Screen pixel delta → world delta
+            const dx = (e.clientX - startX) / viewport.zoom;
+            const dy = (e.clientY - startY) / viewport.zoom;
+
+            if (actionType === 'drag') {
+                const w = parseFloat(currentActive.style.width) || 320;
+                const h = parseFloat(currentActive.style.height) || 260;
+                const nx = Math.max(WORLD_MIN, Math.min(WORLD_MAX - w, Math.round(initL + dx)));
+                const ny = Math.max(WORLD_MIN, Math.min(WORLD_MAX - h, Math.round(initT + dy)));
+                currentActive.style.left = nx + 'px';
+                currentActive.style.top = ny + 'px';
+            } else if (actionType === 'resize') {
+                const l = parseFloat(currentActive.style.left) || 0;
+                const t = parseFloat(currentActive.style.top) || 0;
+                currentActive.style.width = Math.max(320, Math.min(WORLD_MAX - l, Math.round(initW + dx))) + 'px';
+                currentActive.style.height = Math.max(260, Math.min(WORLD_MAX - t, Math.round(initH + dy))) + 'px';
             }
         });
 
@@ -361,10 +1014,24 @@
             currentActive.classList.remove('dragging');
             updateNoteInDB(currentActive.dataset.id, currentActive);
             currentActive = null;
+            actionType = null;
         });
 
-        document.addEventListener('DOMContentLoaded', fetchNotes);
-        window.addEventListener('click', (e) => { if (!e.target.closest('.color-popup') && !e.target.closest('.color-trigger')) document.querySelectorAll('.color-popup').forEach(p => p.classList.remove('open')); });
+        // =====================================================
+        // GLOBAL: Close popups, init
+        // =====================================================
+        window.addEventListener('click', (e) => {
+            if (!e.target.closest('.color-popup') && !e.target.closest('.color-trigger')) {
+                document.querySelectorAll('.color-popup').forEach(p => p.classList.remove('open'));
+            }
+        });
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadViewport();
+            applyViewport();
+            if (viewport.zoom <= MIN_ZOOM) enterOverview();
+            fetchNotes();
+        });
     </script>
 </body>
 </html>
