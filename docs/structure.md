@@ -39,14 +39,26 @@ FastAPI application with:
   - `DELETE /api/notes/{note_id}` - Delete note
   - `GET /` - Serve frontend HTML
 - Pydantic models for validation
+- Title sanitization via `bleach` (strips all HTML tags)
+- Content stored as markdown (no server-side HTML sanitization — conversion happens client-side)
 - Error handling and logging
 
 ### `app/static/index.html`
 Canvas-based frontend with:
-- Drag-and-drop note positioning
-- Theme customization
-- Real-time updates
-- Local storage integration
+- Infinite canvas with pan/zoom (Figma-style trackpad navigation)
+  - Two-finger scroll / trackpad drag → pan
+  - Pinch / Ctrl+scroll → zoom
+  - Click-hold on empty space, middle-mouse, or Space+drag → pan
+  - Click outside a note to defocus; scroll only passes to a note when its editor is focused
+- Drag-and-drop note positioning with resize handles
+- Rich text editing via Tiptap (headings, lists, task lists, highlights)
+- Typographic scale slider (toolbar "Aa" button) — adjusts all text sizes proportionally via `--text-scale` CSS variable, persisted to localStorage
+- Per-note color theming (preset swatches + hex input)
+- Overview mode (bento grid of all notes, triggered by zoom-out or toolbar button)
+- Off-screen note indicators showing where notes are beyond the viewport
+- Dark/light theme toggle
+- Undo-on-delete with 5s countdown
+- Auto-save on edit (1s debounce)
 
 ## Configuration Files
 
@@ -78,20 +90,24 @@ Multi-stage production build:
 
 ## Data Flow
 
+### Content Format
+Notes are edited as rich text via Tiptap in the browser. On save, the frontend converts Tiptap HTML → markdown (`htmlToMd`). On load, markdown is converted back → HTML (`contentToEditorHtml` via `marked`). The database stores markdown. Legacy HTML content (pre-migration) is detected and passed through directly.
+
 ### Note Creation
 1. User creates note in frontend (index.html)
 2. POST request to `/api/notes`
-3. FastAPI validates data with Pydantic
-4. SQLite stores note with UUID
+3. FastAPI validates data with Pydantic, sanitizes title (strips HTML)
+4. SQLite stores note with UUID, content as markdown
 5. Response returns note with ID
 6. Frontend updates canvas
 
 ### Note Update
 1. User modifies note (drag, edit, resize)
-2. PUT request to `/api/notes/{id}`
-3. SQLite updates record
-4. Response confirms update
-5. Frontend reflects changes
+2. Tiptap HTML → markdown conversion on frontend
+3. PUT request to `/api/notes/{id}`
+4. SQLite updates record (content stored as markdown)
+5. Response confirms update
+6. Frontend reflects changes
 
 ### Database Schema
 ```sql
