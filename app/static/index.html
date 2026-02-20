@@ -329,10 +329,10 @@
         .edge-glow-right { top: 0; bottom: 0; right: -16px; width: 20px; background: var(--glass-border); box-shadow: -8px 0 0px var(--note-shadow-color); }
 
         /* --- OFF-SCREEN NOTE INDICATORS --- */
-        .note-indicator { position: fixed; z-index: 1998; width: 28px; height: 36px; border-radius: 8px; opacity: 0; transition: opacity 0.35s ease, left 0.25s ease, top 0.25s ease; pointer-events: auto; cursor: pointer; box-shadow: 3px 3px 0px var(--note-shadow-color); border: 2px solid rgba(255,255,255,0.6); }
+        .note-indicator { position: fixed; z-index: 1998; width: 28px; height: 36px; border-radius: 8px; opacity: 0; transition: opacity 0.35s ease, left 0.25s ease, top 0.25s ease; pointer-events: auto; cursor: pointer; box-shadow: 3px 3px 0px var(--note-shadow-color); border: 3px solid rgba(0,0,0,0.7); }
         .note-indicator.visible { opacity: 0.85; }
         .note-indicator:hover { opacity: 1; transform: translate(-1px, -1px); box-shadow: 4px 4px 0px var(--note-shadow-color); }
-        body.dark .note-indicator { border-color: rgba(255,255,255,0.3); }
+        body.dark .note-indicator { border-color: rgba(235,225,210,0.7); }
         .note-indicator.edge-top { border-bottom-left-radius: 8px; border-bottom-right-radius: 8px; border-top-left-radius: 0; border-top-right-radius: 0; }
         .note-indicator.edge-bottom { border-top-left-radius: 8px; border-top-right-radius: 8px; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
         .note-indicator.edge-left { border-top-right-radius: 8px; border-bottom-right-radius: 8px; border-top-left-radius: 0; border-bottom-left-radius: 0; }
