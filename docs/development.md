@@ -131,3 +131,21 @@ feat: add note export functionality
 - Virtual environments (`.venv/`)
 - Build artifacts (`*.egg-info/`, `__pycache__/`, `dist/`)
 - IDE settings (unless explicitly requested)
+
+## Next Steps
+
+### User accounts & authentication
+- Auth System is optional for local deployments, needs to be controlled by something secure (should not be possible to deploy this way in production)
+- When disabled (local/single-user): no login required, all notes belong to a fixed default user internally
+- When enabled (hosted/shared): enforces auth middleware, login/signup UI
+- Add auth system (session-based or JWT)
+- New `users` table (id, email/username, password hash)
+- Add `user_id` foreign key to `notes` table
+- API middleware to enforce auth on all `/api/notes` endpoints when enabled
+- Migrate existing notes (assign to default user)
+
+### Database encryption
+- Encrypt note content at rest (title + content fields)
+- Evaluate approach: application-level encryption (e.g. `cryptography` / Fernet) vs SQLCipher
+- Key management strategy (per-user keys vs server key)
+- Consider: search/filtering becomes harder with encrypted content
