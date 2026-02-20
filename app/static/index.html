@@ -12,6 +12,19 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Young+Serif&display=swap" rel="stylesheet">
 
+    <script type="importmap">
+    {
+      "imports": {
+        "@tiptap/core": "https://esm.sh/@tiptap/core@2.11.5",
+        "@tiptap/starter-kit": "https://esm.sh/@tiptap/starter-kit@2.11.5",
+        "@tiptap/extension-task-list": "https://esm.sh/@tiptap/extension-task-list@2.11.5",
+        "@tiptap/extension-task-item": "https://esm.sh/@tiptap/extension-task-item@2.11.5",
+        "@tiptap/extension-highlight": "https://esm.sh/@tiptap/extension-highlight@2.11.5",
+        "marked": "https://esm.sh/marked@9.1.6"
+      }
+    }
+    </script>
+
     <style>
         /* --- THEME SYSTEM --- */
         :root {
@@ -19,6 +32,7 @@
             --glass-bg: rgba(255, 255, 255, 0.4); --glass-border: rgba(44, 24, 16, 0.1);
             --note-shadow-color: rgba(88, 54, 30, 0.12); --note-shadow: 8px 8px 0px var(--note-shadow-color); --lift-shadow: 20px 20px 0px var(--note-shadow-color);
             --undo-bar: #2c1810;
+            --text-scale: 1.0;
         }
         body.dark {
             --bg-color: #1e1e1e; --grid-dot: #333333; --text-main: #d4d4d4; --text-sub: #757575; --glass-bg: rgba(255, 255, 255, 0.05); --glass-border: rgba(255, 255, 255, 0.1);
@@ -154,11 +168,12 @@
 
         /* --- TYPOGRAPHY --- */
         [contenteditable]:empty:before { content: attr(data-placeholder); color: var(--text-sub); font-style: italic; opacity: 0.5; pointer-events: none; position: absolute; }
+        .note-content [contenteditable]:empty:before { display: none; }
         .note-header { cursor: grab; padding: 1.25rem 1.5rem 1rem 1.5rem; display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid rgba(0,0,0,0.04); }
         .note-footer { padding: 1rem 1.5rem 1.5rem; display: flex; justify-content: space-between; align-items: center; border-top: 2px solid rgba(0,0,0,0.04); margin-top: 0px; }
 
         .note-title { font-family: 'Young Serif', serif; font-size: 1.25rem; outline: none; white-space: nowrap; overflow: hidden; color: #1a1a1a; flex: 1; margin-right: 10px; cursor: text; }
-        .note-content { flex: 1; padding: 1.25rem 1.5rem; font-size: 1.05rem; overflow-y: auto; color: #333; line-height: 1.7; outline: none; }
+        .note-content { flex: 1; padding: 1.25rem 1.5rem; font-size: calc(1.05rem * var(--text-scale)); overflow-y: auto; color: #333; line-height: 1.7; outline: none; }
 
         body.dark .note-title, body.dark .note-content { color: #111 !important; }
 
@@ -180,26 +195,22 @@
 
         .hl-marker { background: linear-gradient(104deg, rgba(255,242,0,0.3) 0.9%, rgba(255,242,0,0.7) 2.4%, rgba(255,242,0,0.5) 5.8%, rgba(255,242,0,0.3) 93%); padding: 0.1em 0.25em; border-radius: 0.4em 0.1em; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 
-        /* --- RICH TEXT: Lists --- */
-        .note-content .list-line { padding-left: 24px; position: relative; }
-        .note-content .list-line::before { content: '•'; position: absolute; left: 8px; color: rgba(0,0,0,0.4); }
-        .note-content .list-line-ordered { padding-left: 24px; position: relative; counter-increment: ol-counter; }
-        .note-content .list-line-ordered::before { content: counter(ol-counter) '.'; position: absolute; left: 4px; color: rgba(0,0,0,0.4); font-size: 0.9em; }
-        .note-content { counter-reset: ol-counter; }
-
-        /* --- RICH TEXT: Checklists --- */
-        .note-content .checklist-item { display: flex; flex-direction: row; align-items: flex-start; gap: 8px; }
-        .note-content .checklist-item input[type="checkbox"] { margin-top: 5px; cursor: pointer; flex-shrink: 0; }
-        .note-content .checklist-item.checked > span { text-decoration: line-through; opacity: 0.5; }
-
-        /* --- RICH TEXT: Divider --- */
-        .note-content hr { border: none; border-top: 1.5px solid rgba(0,0,0,0.12); margin: 12px 0; }
-
-        /* --- RICH TEXT: Indentation --- */
-        .indent-1 { padding-left: 28px !important; }
-        .indent-2 { padding-left: 56px !important; }
-        .indent-3 { padding-left: 84px !important; }
-        .indent-4 { padding-left: 112px !important; }
+        /* --- RICH TEXT: Tiptap --- */
+        .note-content .tiptap { outline: none; height: 100%; }
+        .note-content .tiptap p { margin: 0.15em 0; }
+        .note-content .tiptap strong { font-weight: 800; }
+        .note-content .tiptap h1 { font-size: calc(2.05rem * var(--text-scale)); font-weight: 700; margin: 0.4em 0 0.2em; line-height: 1.2; }
+        .note-content .tiptap h2 { font-size: calc(1.64rem * var(--text-scale)); font-weight: 600; margin: 0.35em 0 0.15em; line-height: 1.25; }
+        .note-content .tiptap h3 { font-size: calc(1.3rem * var(--text-scale)); font-weight: 600; margin: 0.3em 0 0.1em; line-height: 1.3; }
+        .note-content .tiptap ul { padding-left: 24px; margin: 0.25em 0; list-style-type: disc; }
+        .note-content .tiptap ol { padding-left: 24px; margin: 0.25em 0; list-style-type: decimal; }
+        .note-content .tiptap ul[data-type="taskList"] { list-style: none; padding-left: 0; }
+        .note-content .tiptap ul[data-type="taskList"] li { display: flex; align-items: flex-start; gap: 8px; }
+        .note-content .tiptap ul[data-type="taskList"] li label { margin-top: 4px; cursor: pointer; flex-shrink: 0; }
+        .note-content .tiptap ul[data-type="taskList"] li[data-checked="true"] > div > p { text-decoration: line-through; opacity: 0.5; }
+        .note-content .tiptap hr { border: none; border-top: 1.5px solid rgba(0,0,0,0.12); margin: 12px 0; }
+        .note-content .tiptap mark { background: linear-gradient(104deg, rgba(255,242,0,0.3) 0.9%, rgba(255,242,0,0.7) 2.4%, rgba(255,242,0,0.5) 5.8%, rgba(255,242,0,0.3) 93%); padding: 0.1em 0.25em; border-radius: 0.4em 0.1em; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+        .note-content .tiptap p.is-editor-empty:first-child::before { content: '...'; color: var(--text-sub); font-style: italic; opacity: 0.5; pointer-events: none; float: left; height: 0; }
 
         /* --- COLOR PICKER --- */
         .color-popup { position: absolute; bottom: 75px; right: 20px; background: rgba(255,255,255,0.95); backdrop-filter: blur(15px); border-radius: 1.4rem; padding: 14px; display: flex; flex-direction: column; gap: 12px; visibility: hidden; opacity: 0; transform: translateY(15px); transition: 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); z-index: 100; box-shadow: 8px 8px 0px rgba(0,0,0,0.1); border: 2px solid rgba(0,0,0,0.05); }
@@ -209,6 +220,12 @@
         .hex-input-wrap { display: flex; align-items: center; background: rgba(0,0,0,0.05); border-radius: 8px; padding: 4px 8px; gap: 4px; }
         .hex-input-wrap span { font-family: monospace; font-weight: bold; opacity: 0.4; color: #000; }
         .hex-field { background: transparent; border: none; width: 70px; font-family: monospace; font-size: 0.8rem; outline: none; text-transform: uppercase; color: #000; }
+
+        /* --- TEXT SCALE POPUP --- */
+        .text-scale-popup { position: absolute; bottom: calc(100% + 12px); left: 50%; transform: translateX(-50%) translateY(15px); background: var(--glass-bg); backdrop-filter: blur(25px); border-radius: 1rem; padding: 12px 16px; display: flex; align-items: center; gap: 10px; visibility: hidden; opacity: 0; transition: 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); z-index: 2001; box-shadow: 6px 6px 0px var(--note-shadow-color); border: 2px solid var(--glass-border); white-space: nowrap; }
+        .text-scale-popup.open { visibility: visible; opacity: 1; transform: translateX(-50%) translateY(0); }
+        .text-scale-popup input[type="range"] { width: 120px; accent-color: var(--text-main); cursor: pointer; }
+        .text-scale-value { font-family: 'Courier New', monospace; font-size: 0.75rem; font-weight: 700; color: var(--text-main); min-width: 32px; text-align: center; }
 
         .theme-sun { background: #FFD93D !important; } .theme-coral { background: #FF6B6B !important; } .theme-sky { background: #6BCB77 !important; } .theme-sea { background: #4D96FF !important; } .theme-lavender { background: #B983FF !important; } .theme-sunset { background: #FF8C32 !important; }
 
@@ -288,13 +305,124 @@
             <span class="overview-text">Overview Mode</span>
         </button>
         <div class="toolbar-divider"></div>
+        <div style="position: relative;">
+            <button class="toolbar-btn toolbar-btn-icon" id="text-scale-btn" title="Text Size">
+                <span style="font-weight: 800; font-size: 0.85rem; letter-spacing: -0.02em;">Aa</span>
+            </button>
+            <div class="text-scale-popup" id="text-scale-popup">
+                <span class="text-scale-value" id="text-scale-value">1.0×</span>
+                <input type="range" id="text-scale-slider" min="0.75" max="1.5" step="0.05" value="1.0">
+            </div>
+        </div>
+        <div class="toolbar-divider"></div>
         <button class="toolbar-btn toolbar-btn-icon theme-toggle" id="mode-toggle" title="Toggle theme">
             <svg class="sun-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
             <svg class="moon-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
         </button>
     </div>
 
-    <script>
+    <script type="module">
+        import { Editor } from '@tiptap/core';
+        import StarterKit from '@tiptap/starter-kit';
+        import TaskList from '@tiptap/extension-task-list';
+        import TaskItem from '@tiptap/extension-task-item';
+        import Highlight from '@tiptap/extension-highlight';
+        import { marked } from 'marked';
+
+        // Configure marked for Tiptap-compatible output
+        const renderer = new marked.Renderer();
+        renderer.listitem = function(text, task, checked) {
+            if (task) {
+                return `<li data-type="taskItem" data-checked="${checked ? 'true' : 'false'}"><label><input type="checkbox"${checked ? ' checked' : ''}></label><div><p>${text}</p></div></li>\n`;
+            }
+            return `<li><p>${text}</p></li>\n`;
+        };
+        renderer.list = function(body, ordered, start) {
+            if (body.includes('data-type="taskItem"')) {
+                return `<ul data-type="taskList">${body}</ul>`;
+            }
+            if (ordered) {
+                const startAttr = start !== 1 ? ` start="${start}"` : '';
+                return `<ol${startAttr}>${body}</ol>`;
+            }
+            return `<ul>${body}</ul>`;
+        };
+        marked.setOptions({ renderer, gfm: true, breaks: false });
+
+        // --- HTML → Markdown (for saving) ---
+        function htmlToMd(html) {
+            if (!html || html === '<p></p>') return '';
+            const tmp = document.createElement('div');
+            tmp.innerHTML = html;
+            return nodeToMd(tmp).trim();
+        }
+
+        function nodeToMd(node) {
+            const blocks = [];
+            for (const child of node.childNodes) {
+                if (child.nodeType !== 1) continue; // skip text nodes (whitespace between elements)
+                const tag = child.tagName;
+                if (tag === 'P') {
+                    const text = inlineToMd(child);
+                    blocks.push(text || '&nbsp;');
+                } else if (tag === 'H1' || tag === 'H2' || tag === 'H3') {
+                    const level = tag[1];
+                    blocks.push('#'.repeat(level) + ' ' + inlineToMd(child));
+                } else if (tag === 'HR') {
+                    blocks.push('---');
+                } else if (tag === 'UL' && child.getAttribute('data-type') === 'taskList') {
+                    const lines = [];
+                    for (const li of child.children) {
+                        const checked = li.getAttribute('data-checked') === 'true';
+                        const text = inlineToMd(li.querySelector('div > p') || li.querySelector('p') || li);
+                        lines.push(`- [${checked ? 'x' : ' '}] ${text}`);
+                    }
+                    blocks.push(lines.join('\n'));
+                } else if (tag === 'UL') {
+                    const lines = [];
+                    for (const li of child.children) {
+                        lines.push(`- ${inlineToMd(li.querySelector('p') || li)}`);
+                    }
+                    blocks.push(lines.join('\n'));
+                } else if (tag === 'OL') {
+                    const lines = [];
+                    let i = 1;
+                    for (const li of child.children) {
+                        lines.push(`${i}. ${inlineToMd(li.querySelector('p') || li)}`);
+                        i++;
+                    }
+                    blocks.push(lines.join('\n'));
+                }
+            }
+            return blocks.join('\n\n');
+        }
+
+        function inlineToMd(node) {
+            let md = '';
+            for (const child of node.childNodes) {
+                if (child.nodeType === 3) { md += child.textContent; continue; }
+                if (child.nodeType !== 1) continue;
+                const tag = child.tagName;
+                const inner = inlineToMd(child);
+                if (tag === 'STRONG' || tag === 'B') md += `**${inner}**`;
+                else if (tag === 'EM' || tag === 'I') md += `*${inner}*`;
+                else if (tag === 'MARK') md += `==${inner}==`;
+                else if (tag === 'BR') md += '\n';
+                else md += inner;
+            }
+            return md;
+        }
+
+        // --- Markdown → HTML (for loading) ---
+        function contentToEditorHtml(content) {
+            if (!content || !content.trim()) return '<p></p>';
+            // Old HTML content (pre-migration) — let Tiptap parse directly
+            if (/<[a-z][\s\S]*>/i.test(content)) return content;
+            // Convert ==highlight== to <mark> before marked parses (not standard MD)
+            const withHighlights = content.replace(/==(.*?)==/g, '<mark>$1</mark>');
+            return marked.parse(withHighlights);
+        }
+
         const THEMES = ['theme-sun', 'theme-coral', 'theme-sky', 'theme-sea', 'theme-lavender', 'theme-sunset'];
         let maxZIndex = 100;
         const ICONS = {
@@ -629,6 +757,9 @@
 
             // Left-click on empty viewport (not on a note or UI) pans
             if (e.button === 0 && !e.target.closest('.note-card') && !isUIElement(e.target)) {
+                if (document.activeElement && document.activeElement.isContentEditable) {
+                    document.activeElement.blur();
+                }
                 beginPan(e);
             }
         });
@@ -741,35 +872,76 @@
         }
 
         viewportEl.addEventListener('wheel', (e) => {
+            const noteContent = e.target.closest('.note-content');
+            if (noteContent && noteContent.contains(document.activeElement)) return;
             e.preventDefault();
 
+            // ctrlKey is true for pinch-to-zoom on trackpad and Ctrl+scroll on mouse
+            if (e.ctrlKey) {
+                // ZOOM (pinch or Ctrl+scroll)
+                const mouseX = e.clientX;
+                const mouseY = e.clientY;
+                const worldBefore = screenToWorld(mouseX, mouseY);
+
+                // Pinch deltaY is fractional and inverted; clamp for smooth feel
+                const delta = -e.deltaY * 0.01;
+                const prevZoom = viewport.zoom;
+                viewport.zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, viewport.zoom + delta));
+
+                viewport.x = mouseX - worldBefore.x * viewport.zoom;
+                viewport.y = mouseY - worldBefore.y * viewport.zoom;
+
+                applyViewport();
+                saveViewport();
+                showZoomLevel();
+
+                if (viewport.zoom <= MIN_ZOOM && prevZoom > MIN_ZOOM) {
+                    enterOverview();
+                    playBlurTransition();
+                } else if (viewport.zoom > MIN_ZOOM && isOverview) {
+                    exitOverview();
+                }
+            } else {
+                // PAN (two-finger scroll on trackpad, or plain scroll wheel)
+                viewport.x -= e.deltaX;
+                viewport.y -= e.deltaY;
+                applyViewport();
+                saveViewport();
+            }
+        }, { passive: false });
+
+        // Safari trackpad pinch fires gesture events instead of wheel+ctrlKey
+        let gestureStartZoom = 1;
+        viewportEl.addEventListener('gesturestart', (e) => {
+            e.preventDefault();
+            gestureStartZoom = viewport.zoom;
+        });
+        viewportEl.addEventListener('gesturechange', (e) => {
+            e.preventDefault();
             const mouseX = e.clientX;
             const mouseY = e.clientY;
-
-            // World position under cursor before zoom
             const worldBefore = screenToWorld(mouseX, mouseY);
 
-            // Apply zoom delta
-            const delta = e.deltaY > 0 ? -0.03 : 0.03;
             const prevZoom = viewport.zoom;
-            viewport.zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, viewport.zoom + delta));
+            viewport.zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, gestureStartZoom * e.scale));
 
-            // Adjust offset so the world point under cursor stays fixed
             viewport.x = mouseX - worldBefore.x * viewport.zoom;
             viewport.y = mouseY - worldBefore.y * viewport.zoom;
 
             applyViewport();
-            saveViewport();
             showZoomLevel();
 
-            // Crossed the barrier — enter overview with blur transition
             if (viewport.zoom <= MIN_ZOOM && prevZoom > MIN_ZOOM) {
                 enterOverview();
                 playBlurTransition();
             } else if (viewport.zoom > MIN_ZOOM && isOverview) {
                 exitOverview();
             }
-        }, { passive: false });
+        });
+        viewportEl.addEventListener('gestureend', (e) => {
+            e.preventDefault();
+            saveViewport();
+        });
 
         // =====================================================
         // THEME TOGGLE & RESET
@@ -855,6 +1027,7 @@
                 setTimeout(() => noteEl.querySelector('.note-title').focus(), 100);
             }
         }
+        window.createNewNoteFromServer = createNewNoteFromServer;
 
         function renderNote(data) {
             const note = document.createElement('div');
@@ -867,12 +1040,7 @@
             note.style.width = data.width + 'px';
             note.style.height = data.height + 'px';
 
-            const sanitizedTitle = DOMPurify.sanitize(data.title || '', { ALLOWED_TAGS: [] });
-            const sanitizedContent = DOMPurify.sanitize(data.content || '', {
-                ALLOWED_TAGS: ['span', 'br', 'b', 'strong', 'i', 'em', 'div', 'hr', 'label', 'input'],
-                ALLOWED_ATTR: ['class', 'type', 'checked'],
-                ALLOWED_CLASSES: { 'span': ['hl-marker'], 'div': ['list-line', 'list-line-ordered', 'checklist-item', 'checked', 'indent-1', 'indent-2', 'indent-3', 'indent-4'] }
-            });
+            const sanitizedTitle = data.title || '';
 
             note.innerHTML = `
                 <div class="note-inner-wrap">
@@ -880,7 +1048,7 @@
                         <div class="note-title" contenteditable="true" spellcheck="false" data-placeholder="Note Title">${sanitizedTitle}</div>
                         <div class="delete-btn" title="Discard">${ICONS.delete}</div>
                     </div>
-                    <div class="note-content" contenteditable="true" spellcheck="false" data-placeholder="...">${sanitizedContent}</div>
+                    <div class="note-content"></div>
                     <div class="note-footer">
                         <div class="save-status">${formatTime(data.updated_at)}</div>
                         <div class="footer-tools">
@@ -896,88 +1064,12 @@
                 <div class="resize-handle"></div>
             `;
 
+            note.dataset.initialContent = contentToEditorHtml(data.content || '');
+
             attachEvents(note);
             worldEl.appendChild(note);
             checkEmptyState();
             return note;
-        }
-
-        // =====================================================
-        // RICH TEXT: Helpers
-        // =====================================================
-        function getCurrentBlock(contentEl) {
-            const sel = window.getSelection();
-            if (!sel.rangeCount) return null;
-            let node = sel.anchorNode;
-            if (!node) return null;
-            if (node.nodeType === 3) node = node.parentElement;
-            while (node && node !== contentEl && node.parentElement !== contentEl) {
-                node = node.parentElement;
-            }
-            return node;
-        }
-
-        function getAncestor(contentEl, selector) {
-            const sel = window.getSelection();
-            if (!sel.rangeCount) return null;
-            let node = sel.anchorNode;
-            if (node && node.nodeType === 3) node = node.parentElement;
-            while (node && node !== contentEl) {
-                if (node.matches && node.matches(selector)) return node;
-                node = node.parentElement;
-            }
-            return null;
-        }
-
-        function getIndentLevel(el) {
-            for (let i = 4; i >= 1; i--) {
-                if (el.classList.contains('indent-' + i)) return i;
-            }
-            return 0;
-        }
-
-        function setIndentLevel(el, level) {
-            for (let i = 1; i <= 4; i++) el.classList.remove('indent-' + i);
-            if (level > 0) el.classList.add('indent-' + level);
-        }
-
-        function placeCaretIn(el) {
-            const sel = window.getSelection();
-            const range = document.createRange();
-            if (el.childNodes.length > 0) {
-                const lastChild = el.childNodes[el.childNodes.length - 1];
-                if (lastChild.nodeType === 3) {
-                    range.setStart(lastChild, lastChild.length);
-                } else {
-                    range.setStartAfter(lastChild);
-                }
-            } else {
-                range.setStart(el, 0);
-            }
-            range.collapse(true);
-            sel.removeAllRanges();
-            sel.addRange(range);
-        }
-
-        function placeCaretAfter(el) {
-            const sel = window.getSelection();
-            const range = document.createRange();
-            if (el.nextSibling) {
-                range.setStart(el.nextSibling, 0);
-            } else {
-                range.setStartAfter(el);
-            }
-            range.collapse(true);
-            sel.removeAllRanges();
-            sel.addRange(range);
-        }
-
-        function replaceTextNodeBlock(textNode, contentEl, newEl) {
-            if (textNode.parentElement === contentEl) {
-                contentEl.replaceChild(newEl, textNode);
-            } else {
-                textNode.parentElement.replaceWith(newEl);
-            }
         }
 
         // =====================================================
@@ -991,177 +1083,31 @@
             const autoSave = () => { clearTimeout(saveTimeout); saveTimeout = setTimeout(() => updateNoteInDB(id, note), 1000); };
             note.addEventListener('mousedown', () => note.style.zIndex = ++maxZIndex);
 
+            // Tiptap editor
+            const editor = new Editor({
+                element: note.querySelector('.note-content'),
+                extensions: [StarterKit, TaskList, TaskItem.configure({ nested: false }), Highlight],
+                content: note.dataset.initialContent || '<p></p>',
+                editorProps: { attributes: { spellcheck: 'false' } },
+                onUpdate: () => autoSave(),
+            });
+            note._editor = editor;
+
             // Highlighter
             const hl = note.querySelector('.hl-trigger');
             if (hl) hl.addEventListener('mousedown', (e) => {
                 e.preventDefault();
-                const selection = window.getSelection();
-                if (!selection.rangeCount) return;
-                const range = selection.getRangeAt(0);
-                let hlSpan = selection.anchorNode.parentElement.closest('.hl-marker');
-                if (hlSpan) { const textNode = document.createTextNode(hlSpan.innerText); hlSpan.replaceWith(textNode); autoSave(); }
-                else if (range.toString().length > 0) { const span = document.createElement('span'); span.className = 'hl-marker'; try { range.surroundContents(span); autoSave(); } catch (err) {} }
+                editor.chain().focus().toggleMark('highlight').run();
+                autoSave();
             });
 
             note.querySelector('.note-title').addEventListener('input', autoSave);
-            note.querySelector('.note-content').addEventListener('input', autoSave);
 
             // Title: Enter moves focus to content
             note.querySelector('.note-title').addEventListener('keydown', (e) => {
                 if (e.key === 'Enter') {
                     e.preventDefault();
-                    note.querySelector('.note-content').focus();
-                }
-            });
-
-            // Rich text: keydown handler on content
-            const contentEl = note.querySelector('.note-content');
-            contentEl.addEventListener('keydown', (e) => {
-                const isMod = e.metaKey || e.ctrlKey;
-
-                // Bold
-                if (isMod && e.key === 'b') {
-                    e.preventDefault();
-                    document.execCommand('bold');
-                    autoSave();
-                    return;
-                }
-                // Italic
-                if (isMod && e.key === 'i') {
-                    e.preventDefault();
-                    document.execCommand('italic');
-                    autoSave();
-                    return;
-                }
-
-                // Tab / Shift+Tab — indent/outdent
-                if (e.key === 'Tab') {
-                    e.preventDefault();
-                    const block = getCurrentBlock(contentEl);
-                    if (!block || block === contentEl) return;
-                    const cur = getIndentLevel(block);
-                    if (e.shiftKey) {
-                        if (cur > 0) setIndentLevel(block, cur - 1);
-                    } else {
-                        if (cur < 4) setIndentLevel(block, cur + 1);
-                    }
-                    autoSave();
-                    return;
-                }
-
-                // Enter inside checklist
-                if (e.key === 'Enter') {
-                    const checkItem = getAncestor(contentEl, '.checklist-item');
-                    if (checkItem) {
-                        e.preventDefault();
-                        const textSpan = checkItem.querySelector('span');
-                        const text = textSpan ? textSpan.textContent : '';
-                        if (text.trim() === '') {
-                            // Empty checklist item → convert to plain line
-                            const br = document.createElement('br');
-                            checkItem.replaceWith(br);
-                            placeCaretAfter(br);
-                        } else {
-                            // Create new checklist item
-                            const newItem = document.createElement('div');
-                            newItem.className = 'checklist-item';
-                            newItem.innerHTML = '<input type="checkbox"><span></span>';
-                            checkItem.after(newItem);
-                            placeCaretIn(newItem.querySelector('span'));
-                        }
-                        autoSave();
-                        return;
-                    }
-                }
-
-                // Backspace on empty checklist/list lines
-                if (e.key === 'Backspace') {
-                    const block = getCurrentBlock(contentEl);
-                    if (block && block !== contentEl) {
-                        const isChecklist = block.classList.contains('checklist-item');
-                        const isList = block.classList.contains('list-line') || block.classList.contains('list-line-ordered');
-                        if (isChecklist || isList) {
-                            const textContent = isChecklist ? (block.querySelector('span')?.textContent || '') : block.textContent;
-                            if (textContent.trim() === '') {
-                                e.preventDefault();
-                                const br = document.createElement('br');
-                                block.replaceWith(br);
-                                placeCaretAfter(br);
-                                autoSave();
-                            }
-                        }
-                    }
-                }
-            });
-
-            // Rich text: input handler for auto-conversions
-            contentEl.addEventListener('input', (e) => {
-                const sel = window.getSelection();
-                if (!sel.rangeCount) return;
-                const node = sel.anchorNode;
-                if (!node || node.nodeType !== 3) return;
-                const text = node.textContent;
-
-                // --- (entire content is ---) → hr
-                if (text === '---') {
-                    const block = node.parentElement === contentEl ? node : node.parentElement;
-                    const hr = document.createElement('hr');
-                    if (block === node) {
-                        contentEl.replaceChild(hr, node);
-                    } else {
-                        block.replaceWith(hr);
-                    }
-                    // Add a br after hr so user can keep typing
-                    if (!hr.nextSibling) contentEl.appendChild(document.createElement('br'));
-                    placeCaretAfter(hr);
-                    autoSave();
-                    return;
-                }
-
-                // [] → checklist
-                if (text.startsWith('[] ')) {
-                    const remaining = text.slice(3);
-                    const div = document.createElement('div');
-                    div.className = 'checklist-item';
-                    div.innerHTML = `<input type="checkbox"><span>${DOMPurify.sanitize(remaining, {ALLOWED_TAGS:[]})}</span>`;
-                    replaceTextNodeBlock(node, contentEl, div);
-                    placeCaretIn(div.querySelector('span'));
-                    autoSave();
-                    return;
-                }
-
-                // - → bullet list
-                if (text.startsWith('- ')) {
-                    const remaining = text.slice(2);
-                    const div = document.createElement('div');
-                    div.className = 'list-line';
-                    div.textContent = remaining;
-                    replaceTextNodeBlock(node, contentEl, div);
-                    placeCaretIn(div);
-                    autoSave();
-                    return;
-                }
-
-                // N. → ordered list
-                const olMatch = text.match(/^(\d+)\.\s/);
-                if (olMatch) {
-                    const remaining = text.slice(olMatch[0].length);
-                    const div = document.createElement('div');
-                    div.className = 'list-line-ordered';
-                    div.textContent = remaining;
-                    replaceTextNodeBlock(node, contentEl, div);
-                    placeCaretIn(div);
-                    autoSave();
-                    return;
-                }
-            });
-
-            // Checkbox click handler (delegated)
-            contentEl.addEventListener('change', (e) => {
-                if (e.target.matches('.checklist-item input[type="checkbox"]')) {
-                    const item = e.target.closest('.checklist-item');
-                    item.classList.toggle('checked', e.target.checked);
-                    autoSave();
+                    note._editor.commands.focus('start');
                 }
             });
 
@@ -1214,6 +1160,7 @@
                 });
 
                 currentUndoTimeout = setTimeout(async () => {
+                    if (note._editor) note._editor.destroy();
                     await fetch(`/api/notes/${id}`, { method: 'DELETE' });
                     note.remove();
                     checkEmptyState();
@@ -1241,8 +1188,8 @@
                 startAction(e, note, 'resize');
             });
 
-            // Stop clicks in contenteditable from triggering pan
-            note.querySelectorAll('[contenteditable]').forEach(el => el.addEventListener('mousedown', e => e.stopPropagation()));
+            // Stop clicks in editable areas from triggering pan
+            note.querySelectorAll('.note-title, .note-content').forEach(el => el.addEventListener('mousedown', e => e.stopPropagation()));
         }
 
         // =====================================================
@@ -1259,15 +1206,9 @@
                 } else { themeValue = bg || "theme-sun"; }
             }
 
-            // Sync checkbox checked property to attribute for innerHTML persistence
-            el.querySelectorAll('.checklist-item input[type="checkbox"]').forEach(cb => {
-                if (cb.checked) cb.setAttribute('checked', '');
-                else cb.removeAttribute('checked');
-            });
-
             const payload = {
                 title: el.querySelector('.note-title').innerText,
-                content: el.querySelector('.note-content').innerHTML,
+                content: el._editor ? htmlToMd(el._editor.getHTML()) : '',
                 x: Math.round(parseFloat(el.style.left) || 0),
                 y: Math.round(parseFloat(el.style.top) || 0),
                 width: Math.round(parseFloat(el.style.width) || 320),
@@ -1336,7 +1277,43 @@
             if (!e.target.closest('.color-popup') && !e.target.closest('.color-trigger')) {
                 document.querySelectorAll('.color-popup').forEach(p => p.classList.remove('open'));
             }
+            if (!e.target.closest('#text-scale-popup') && !e.target.closest('#text-scale-btn')) {
+                textScalePopup.classList.remove('open');
+            }
         });
+
+        // =====================================================
+        // TEXT SCALE
+        // =====================================================
+        const textScaleBtn = document.getElementById('text-scale-btn');
+        const textScalePopup = document.getElementById('text-scale-popup');
+        const textScaleSlider = document.getElementById('text-scale-slider');
+        const textScaleValue = document.getElementById('text-scale-value');
+
+        function applyTextScale(val) {
+            document.documentElement.style.setProperty('--text-scale', val);
+            textScaleValue.textContent = parseFloat(val).toFixed(2).replace(/0$/, '') + '×';
+        }
+
+        textScaleBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            textScalePopup.classList.toggle('open');
+        });
+
+        textScaleSlider.addEventListener('input', () => {
+            applyTextScale(textScaleSlider.value);
+        });
+
+        textScaleSlider.addEventListener('change', () => {
+            localStorage.setItem('notes-text-scale', textScaleSlider.value);
+        });
+
+        // Load saved scale
+        const savedScale = localStorage.getItem('notes-text-scale');
+        if (savedScale) {
+            textScaleSlider.value = savedScale;
+            applyTextScale(savedScale);
+        }
 
         document.addEventListener('DOMContentLoaded', () => {
             loadViewport();
