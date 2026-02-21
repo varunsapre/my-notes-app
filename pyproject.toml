@@ -28,6 +28,7 @@ package = true
 [dependency-groups]
 dev = [
     "poethepoet>=0.31.1",
+    "ruff>=0.9.0",
 ]
 
 [tool.poe.tasks]
@@ -35,3 +36,16 @@ clean = "git clean -fdx -e .venv -e .vscode -e data -e .python-version"
 clean-all = "git clean -fdx"
 serve = "python -m app.main"
 serve-dev = "uvicorn app.main:app --reload --host 0.0.0.0 --port 8000"
+lint = "ruff check app/ scripts/"
+format = "ruff format app/ scripts/"
+migrate = "python scripts/migrate.py"
+
+[tool.poe.tasks.dev]
+sequence = ["migrate", "serve-dev"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM"]

@@ -11,6 +11,7 @@ services:
       # Database will be stored in the mounted volume
       - DB_NAME=/app/data/notes_canvas.db
     restart: unless-stopped
+    command: ["sh", "-c", "python scripts/migrate.py && uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 4 --log-level info"]
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/notes')"]
       interval: 30s

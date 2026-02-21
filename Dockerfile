@@ -11,6 +11,7 @@ RUN uv sync --frozen --no-install-project --no-dev
 
 # Copy application code
 COPY app/ ./app/
+COPY scripts/ ./scripts/
 
 # Install the project
 RUN uv sync --frozen --no-dev
@@ -28,6 +29,7 @@ COPY --from=builder /app/.venv /app/.venv
 
 # Copy application files
 COPY --from=builder /app/app ./app
+COPY --from=builder /app/scripts ./scripts
 
 # Create directory for database with proper permissions
 RUN mkdir -p /app/data && chown -R appuser:appuser /app
@@ -45,5 +47,5 @@ EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
     CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/notes')"
 
-# Production command with uvicorn
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "4", "--log-level", "info"]
+# Run migration then start app
+CMD ["sh", "-c", "python scripts/migrate.py && uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 4 --log-level info"]

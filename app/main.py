@@ -1,137 +1,139 @@
-from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse
-from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
-from pydantic import BaseModel
-from typing import List, Optional
-import sqlite3
-import time
-import bleach
+import argparse
+import json
+import logging
+import os
+import time as _time
+from uuid import UUID
 
 import uvicorn
-import os
-import uuid
-import argparse
-import logging
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import FileResponse, JSONResponse
+from pydantic import BaseModel, Field
 
-logging.basicConfig(level=logging.INFO)
+from app.db import create_db
+from app.sanitize import sanitize_content, sanitize_title, validate_theme
+
+# --- LOGGING ---
+LOG_FORMAT = os.getenv("LOG_FORMAT", "text")
+
+
+class JsonFormatter(logging.Formatter):
+    def format(self, record):
+        return json.dumps(
+            {
+                "ts": self.formatTime(record),
+                "level": record.levelname,
+                "logger": record.name,
+                "msg": record.getMessage(),
+            }
+        )
+
+
+def setup_logging():
+    level = logging.INFO
+    if LOG_FORMAT == "json":
+        handler = logging.StreamHandler()
+        handler.setFormatter(JsonFormatter())
+        logging.root.handlers = [handler]
+    else:
+        logging.basicConfig(level=level, format="%(asctime)s %(name)s %(levelname)s %(message)s")
+    logging.root.setLevel(level)
+
+
+setup_logging()
 logger = logging.getLogger("notes")
 
+# --- APP ---
 app = FastAPI()
-DB_NAME = os.getenv("DB_NAME", "notes_canvas.db")
+DEFAULT_USER_ID = "local-default-user"
+db = create_db(os.getenv("DB_NAME", "notes_canvas.db"))
 
-# --- SANITIZATION ---
-def sanitize_title(title: str) -> str:
-    """Strip all HTML tags from title text."""
-    if not title:
-        return title
-    return bleach.clean(title, tags=[], strip=True)
+
+# --- MIDDLEWARE ---
+@app.middleware("http")
+async def log_requests(request: Request, call_next):
+    start = _time.perf_counter()
+    response = await call_next(request)
+    duration_ms = (_time.perf_counter() - start) * 1000
+    logger.info("%s %s %d %.1fms", request.method, request.url.path, response.status_code, duration_ms)
+    return response
+
 
 # --- DETAILED ERROR LOGGING ---
 @app.exception_handler(RequestValidationError)
 async def validation_exception_handler(request: Request, exc: RequestValidationError):
     error_details = exc.errors()
-    print("⚠️  VALIDATION ERROR DETECTED:")
-    for error in error_details:
-        print(f"   - Field: {'.'.join(str(l) for l in error['loc'])}")
-        print(f"     Message: {error['msg']}")
-        print(f"     Input: {error.get('input')}")
+    logger.warning("Validation error: %s", error_details)
     return JSONResponse(
         status_code=422,
         content={"detail": error_details, "body": exc.body},
     )
 
-# --- DATABASE SETUP ---
-def init_db():
-    with sqlite3.connect(DB_NAME) as conn:
-        # Note: id is TEXT to accommodate UUIDs
-        conn.execute('''
-            CREATE TABLE IF NOT EXISTS notes (
-                id TEXT PRIMARY KEY, 
-                title TEXT, 
-                content TEXT,
-                x INTEGER, 
-                y INTEGER,
-                width INTEGER, 
-                height INTEGER, 
-                theme TEXT,
-                updated_at INTEGER
-            )
-        ''')
-init_db()
 
 # --- SCHEMAS ---
 class NoteModel(BaseModel):
-    title: str
-    content: str
+    title: str = Field(max_length=500)
+    content: str = Field(max_length=100_000)
     x: int
     y: int
-    width: int
-    height: int
-    theme: str
-    updated_at: Optional[int] = None
+    width: int = Field(ge=200, le=3000)
+    height: int = Field(ge=200, le=3000)
+    theme: str = Field(max_length=50)
+    updated_at: int | None = None
+
 
 class NoteResponse(NoteModel):
-    id: str # UUID string
+    id: str  # UUID string
+
 
 # --- ROUTES ---
-@app.get("/api/notes", response_model=List[NoteResponse])
+@app.get("/api/notes", response_model=list[NoteResponse])
 def get_notes():
-    with sqlite3.connect(DB_NAME) as conn:
-        conn.row_factory = sqlite3.Row
-        return [dict(row) for row in conn.execute("SELECT * FROM notes").fetchall()]
+    return db.get_notes(DEFAULT_USER_ID)
+
 
 @app.post("/api/notes", response_model=NoteResponse)
 def create_note(note: NoteModel):
-    logger.info("POST /api/notes | x=%d y=%d w=%d h=%d theme=%s", note.x, note.y, note.width, note.height, note.theme)
-    now = int(time.time())
-    new_uuid = str(uuid.uuid4()) # Generate UUID
+    clean = note.model_dump()
+    clean["title"] = sanitize_title(clean["title"])
+    clean["content"] = sanitize_content(clean["content"])
+    clean["theme"] = validate_theme(clean["theme"])
+    return db.create_note(DEFAULT_USER_ID, clean)
 
-    clean_title = sanitize_title(note.title)
-
-    with sqlite3.connect(DB_NAME) as conn:
-        conn.execute(
-            "INSERT INTO notes (id, title, content, x, y, width, height, theme, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (new_uuid, clean_title, note.content, note.x, note.y, note.width, note.height, note.theme, now)
-        )
-
-    return {**note.model_dump(), "id": new_uuid, "updated_at": now, "title": clean_title}
 
 @app.put("/api/notes/{note_id}")
-def update_note(note_id: str, note: NoteModel):
-    logger.info("PUT /api/notes/%s | x=%d y=%d w=%d h=%d theme=%s", note_id, note.x, note.y, note.width, note.height, note.theme)
-    now = int(time.time())
+def update_note(note_id: UUID, note: NoteModel):
+    clean = note.model_dump()
+    clean["title"] = sanitize_title(clean["title"])
+    clean["content"] = sanitize_content(clean["content"])
+    clean["theme"] = validate_theme(clean["theme"])
+    result = db.update_note(str(note_id), DEFAULT_USER_ID, clean)
+    if result is None:
+        raise HTTPException(status_code=404, detail="Note not found")
+    return result
 
-    clean_title = sanitize_title(note.title)
-
-    with sqlite3.connect(DB_NAME) as conn:
-        cursor = conn.execute(
-            "UPDATE notes SET title=?, content=?, x=?, y=?, width=?, height=?, theme=?, updated_at=? WHERE id=?",
-            (clean_title, note.content, note.x, note.y, note.width, note.height, note.theme, now, note_id)
-        )
-        if cursor.rowcount == 0:
-            raise HTTPException(status_code=404, detail="Note not found")
-        return {"status": "success", "updated_at": now}
 
 @app.delete("/api/notes/{note_id}")
-def delete_note(note_id: str):
-    with sqlite3.connect(DB_NAME) as conn:
-        cursor = conn.execute("DELETE FROM notes WHERE id=?", (note_id,))
-        if cursor.rowcount == 0:
-            raise HTTPException(status_code=404, detail="Note not found")
-        return {"status": "deleted"}
+def delete_note(note_id: UUID):
+    if not db.delete_note(str(note_id), DEFAULT_USER_ID):
+        raise HTTPException(status_code=404, detail="Note not found")
+    return {"status": "deleted"}
+
 
 @app.get("/")
 def index():
     file_path = os.path.join(os.path.dirname(__file__), "static", "index.html")
     return FileResponse(file_path)
 
+
 def main():
     """Entry point for the notes app."""
     parser = argparse.ArgumentParser(description="Run the FastAPI notes app.")
-    parser.add_argument('--port', type=int, default=8000, help='Port number to run the server on (default: 8000)')
+    parser.add_argument("--port", type=int, default=8000, help="Port number to run the server on (default: 8000)")
     args = parser.parse_args()
     uvicorn.run(app, host="0.0.0.0", port=args.port)
+
 
 if __name__ == "__main__":
     main()

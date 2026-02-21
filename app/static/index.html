@@ -178,7 +178,8 @@
 
         body.dark .note-title, body.dark .note-content { color: #111 !important; }
 
-        .save-status { font-family: 'Courier New', Courier, monospace; font-size: 0.65rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: rgba(0,0,0,0.3); }
+        .save-status { font-family: 'Courier New', Courier, monospace; font-size: 0.65rem; font-weight: 400; text-transform: uppercase; letter-spacing: 0.1em; color: rgba(0,0,0,0.3); }
+        .save-status b { font-weight: 700; font-size: 0.75rem; }
 
         .footer-tools { display: flex !important; flex-direction: row !important; gap: 8px; align-items: center; flex-shrink: 0; }
 
@@ -1111,7 +1112,9 @@
         function formatTime(unix) {
             if (!unix || unix === "undefined") return "Just now";
             const date = new Date(unix * 1000);
-            return `Stamped ${date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+            const day = date.toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
+            const time = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true });
+            return `Last Saved at ${day} <b>${time}</b>`;
         }
 
         // =====================================================
@@ -1331,7 +1334,7 @@
             if (res.ok) {
                 const data = await res.json();
                 el.dataset.updatedAt = data.updated_at;
-                el.querySelector('.save-status').innerText = formatTime(data.updated_at);
+                el.querySelector('.save-status').innerHTML = formatTime(data.updated_at);
             }
         }
 
